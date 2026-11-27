@@ -13,7 +13,7 @@
 
 Último control: aceptación real de mizternox en 2026-11-v2 confirmada, completada desde el navegador con autorización «PROCEDE» del propietario. Feed accesible.
 
-Discord: redirección OAuth de Pages llega al login oficial. En navegador de Codex se necesita que el propietario inicie sesión, mediante QR o credenciales directamente en Discord. No pedir contraseñas en el chat. Pestaña de OAuth marcada para continuar; si caduca, reiniciar desde Continuar con Discord.
+Discord validado: el propietario completó el acceso y regresó al feed de Pages. auth.identities confirma google y discord vinculados a la misma cuenta mizternox. No son dos usuarios independientes. El propietario confirmó disponer de una cuenta secundaria; se preparó Google con prompt=select_account para permitir elegirla. Usar un origen distinto para la segunda sesión (localhost frente a shirogram.pages.dev), conservando la sesión principal. No pedir credenciales en el chat.
 
 Pruebas reales de imágenes: subida 12 MP completada y servida a 2048 × 1536; exceso de tamaño rechazado en cliente y PNG falsificado en Edge. Datos técnicos retirados; «Wasaa» conservada. Véase IMAGE-HOSTED-VALIDATION.md.
 

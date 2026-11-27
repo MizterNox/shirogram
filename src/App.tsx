@@ -233,7 +233,10 @@ function Welcome({ setup = false }: { setup?: boolean }) {
       await result(
         db().auth.signInWithOAuth({
           provider,
-          options: { redirectTo: window.location.origin + "/auth/callback" },
+          options: {
+            redirectTo: window.location.origin + "/auth/callback",
+            ...(provider === "google" ? { queryParams: { prompt: "select_account" } } : {}),
+          },
         }),
       );
     } catch (e) {

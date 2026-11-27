@@ -21,7 +21,7 @@
 - [x] Hashtags Unicode y validación de imágenes.
 - [x] Vista inicial inspeccionada en navegador.
 - [x] Google, onboarding y sesión real en Pages.
-- [ ] Login real con Discord.
+- [x] Login real con Discord y retorno al feed de Pages; identidad vinculada al perfil principal.
 - [ ] Recorrido móvil y escritorio de todas las vistas autenticadas.
 - [ ] Seguir y dejar de seguir entre personajes reales.
 - [x] Like y retirada con Realtime entre dos pestañas de la misma cuenta.

@@ -5,7 +5,7 @@ Sitio publicado: https://shirogram.pages.dev
 | Fase | Resultado | Validación |
 |---|---|---|
 | Base y seguridad | Completada | SQL/RLS/triggers y autoría privada; 18 pruebas PostgreSQL y prueba transaccional hospedada |
-| Acceso y perfiles | Google y onboarding reales validados | Perfil real y sesión desde localhost y Pages; Discord habilitado, prueba pendiente |
+| Acceso y perfiles | Google, Discord y onboarding reales validados | Ambos proveedores vinculados al mismo perfil mizternox; prueba con segunda cuenta pendiente |
 | Red social y R2 | Subidas reales completadas | Publicación e imagen visible en Inicio y Perfil; comentarios; like/unlike Realtime entre dos pestañas de la misma cuenta |
 | Moderación | Staff mizternox configurado | Reporte, autoría privada, resolver, verificar y destacar comprobados desde Pages; borrado mediante RPC bajo identidad staff y confirmación/cancelación desde UI |
 | Cloudflare Pages | Publicado y validado | HTTPS, rutas profundas, Google OAuth y subida R2 desde shirogram.pages.dev |
