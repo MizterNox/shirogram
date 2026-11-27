@@ -1,25 +1,27 @@
-# Fase de despliegue en Cloudflare Pages
+# Despliegue en Cloudflare Pages: validado
 
-## Preparación validada
+Sitio: https://shirogram.pages.dev
+Repositorio: MizterNox/shirogram. Rama: main. Framework: React (Vite). Build: npm run build. Salida: dist. Node: 24.
 
-- Build de producción y TypeScript aprobados.
-- Node 24 fijado en .node-version.
-- La comprobación prebuild exige URL Supabase HTTPS y clave pública publishable/anon. Rechaza claves secretas.
-- CI recibe únicamente la URL y la clave pública del frontend. Ningún secreto R2, OAuth o service_role se incluye en Pages ni en los artefactos del navegador.
+## Fase 1: preparación — aprobada
 
-## Configuración de Pages
+Build y TypeScript aprobados. Node 24 fijado. Prebuild comprueba las variables públicas y rechaza secretos de servidor. Tres pruebas de configuración aprobadas. GitHub Actions aprobado en el commit 181dec03384279c7eaffb9515734296d8d6e164b.
 
-Repositorio: MizterNox/shirogram. Rama: main. Framework: React (Vite). Comando: npm run build. Salida: dist. Node: 24.
+## Fase 2: publicación — aprobada
 
-Variables de compilación: VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY (clave pública).
+Cloudflare confirmó despliegue exitoso. GitHub conectado al repositorio privado; los nuevos commits en main activan builds. Pages solo recibe VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY (publishable) y NODE_VERSION. Los secretos R2/OAuth permanecen en Supabase.
 
-## Validación tras publicar
+## Fase 3: integración pública — aprobada
 
-- Comprobar HTTPS y carga de assets.
-- Abrir rutas profundas directamente: /publish y /u/mizternox.
-- Fijar Site URL y callback exacto del frontend en Supabase.
-- Añadir el dominio de Pages a ALLOWED_ORIGINS en Edge Function y a CORS de R2.
-- Añadir el origen de Pages en la aplicación OAuth de Google si corresponde.
-- Probar acceso y subida desde el dominio definitivo.
+- Página HTTPS y recursos cargados.
+- Rutas /publish y /u/mizternox abiertas directamente sin 404.
+- Site URL fijada a https://shirogram.pages.dev.
+- Callback exacto de producción y callbacks locales guardados en Supabase.
+- Google OAuth completado y sesión devuelta al feed de Pages.
+- Dominio Pages guardado en ALLOWED_ORIGINS de Edge Functions y en CORS R2. CORS comprobado después de recargar el panel.
+- Imagen técnica subida desde Pages, verificada por Edge Function y servida desde R2 como JPEG. Se comprobó complete=true y dimensiones 16×16 en el navegador.
+- Publicación visible en Inicio y Perfil. Retirada al finalizar; objeto marcado para limpieza.
 
-Estado: preparación local aprobada; proyecto Pages y URL de producción todavía pendientes.
+## Pendiente antes del lanzamiento
+
+Limpieza programada y lifecycle staging/; primer staff y validación del panel; dos cuentas diferentes; fotos grandes y límites CPU/memoria; login Discord; normas oficiales y dominio de imágenes de producción. r2.dev se mantiene como endpoint de prueba con limitación de tráfico.

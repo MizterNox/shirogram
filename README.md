@@ -4,7 +4,7 @@ Red social IC de Shirogane Academy. React + Vite + TypeScript + Tailwind + Supab
 
 ## Estado
 
-Código implementado y validado localmente. La integración de producción requiere un proyecto Supabase independiente, proveedores OAuth y bucket R2. No hay publicaciones ni cuentas ficticias conectadas a producción. Consulta [el avance por fases](docs/PHASES.md) y [la lista de aceptación](docs/ACCEPTANCE.md).
+Publicado en https://shirogram.pages.dev con Google OAuth y R2 validados desde el dominio público. La preparación de lanzamiento aún requiere las comprobaciones pendientes. Consulta [el avance por fases](docs/PHASES.md) y [la lista de aceptación](docs/ACCEPTANCE.md).
 
 ## Ejecutar
 
