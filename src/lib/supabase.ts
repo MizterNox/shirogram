@@ -1,3 +1,4 @@
+import { requestError } from "./errors";
 import { createClient } from "@supabase/supabase-js";
 const url = import.meta.env.VITE_SUPABASE_URL;
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -12,7 +13,7 @@ export async function result<
   T extends { data: unknown; error: { message: string } | null },
 >(request: PromiseLike<T>): Promise<NonNullable<T["data"]>> {
   const { data, error } = await request;
-  if (error) throw new Error(error.message);
+  if (error) throw await requestError(error);
   return data as NonNullable<T["data"]>;
 }
 export async function uploadImage(file: File) {

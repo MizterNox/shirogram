@@ -216,7 +216,7 @@ function Comments({ postId, me }: { postId: string; me: Profile }) {
       await result(
         db()
           .from("post_comments")
-          .select("*,profiles(*)")
+          .select("*,profiles!post_comments_profile_id_fkey(*)")
           .eq("post_id", postId)
           .order("created_at", { ascending: true })
           .limit(100),

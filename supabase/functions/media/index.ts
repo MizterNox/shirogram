@@ -1,4 +1,5 @@
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { storageConfigured, STORAGE_UNAVAILABLE } from "./config.ts";
+import { createClient } from "npm:@supabase/supabase-js@2.119.2";
 import { AwsClient } from "npm:aws4fetch@1.0.20";
 import { Image } from "npm:imagescript@4.0.1";
 import { sanitizeImage } from "./image.ts";
@@ -64,10 +65,16 @@ Deno.serve(async (req: Request) => {
     const body = await req.json();
     if (body.action === "cleanup") {
       if (
+        !Deno.env.get("CLEANUP_SECRET") ||
         req.headers.get("Authorization") !==
-        "Bearer " + env("CLEANUP_SECRET")
+          "Bearer " + Deno.env.get("CLEANUP_SECRET")
       )
         return json({ error: "No autorizado" }, 401);
+      if (!storageConfigured((key) => Deno.env.get(key)))
+        return json(
+          { code: "STORAGE_NOT_CONFIGURED", error: STORAGE_UNAVAILABLE },
+          503,
+        );
       const rows = await rpc("media_cleanup_list");
       let removed = 0;
       for (const row of rows) {
@@ -102,6 +109,14 @@ Deno.serve(async (req: Request) => {
       await client.rpc("my_profile_id");
     if (profileError || !profile)
       return json({ error: "Perfil no encontrado" }, 403);
+    if (
+      ["reserve", "finalize"].includes(body.action) &&
+      !storageConfigured((key) => Deno.env.get(key))
+    )
+      return json(
+        { code: "STORAGE_NOT_CONFIGURED", error: STORAGE_UNAVAILABLE },
+        503,
+      );
     if (body.action === "reserve") {
       if (
         !Number.isInteger(body.size) ||

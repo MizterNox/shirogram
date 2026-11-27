@@ -31,7 +31,7 @@ import {
   useLoad,
 } from "./components/ui";
 import PostCard from "./components/PostCard";
-const postSelect = "*,profiles(*)";
+const postSelect = "*,profiles!posts_profile_id_fkey(*)";
 export function Feed({
   me,
   category = "",
@@ -432,7 +432,7 @@ export function ProfilePage({
       (await result(
         db()
           .from("posts")
-          .select("*,profiles!inner(*)")
+          .select("*,profiles!posts_profile_id_fkey!inner(*)")
           .eq("profiles.username", username)
           .not("profile_id", "is", null)
           .order("created_at", { ascending: false })
@@ -703,7 +703,7 @@ export function Activity({ me }: { me: Profile }) {
       ? await result(
           db()
             .from("post_likes")
-            .select("*,profiles(*)")
+            .select("*,profiles!post_likes_profile_id_fkey(*)")
             .in("post_id", ids)
             .neq("profile_id", me.id)
             .order("created_at", { ascending: false })
@@ -714,7 +714,7 @@ export function Activity({ me }: { me: Profile }) {
       ? await result(
           db()
             .from("post_comments")
-            .select("*,profiles(*)")
+            .select("*,profiles!post_comments_profile_id_fkey(*)")
             .in("post_id", ids)
             .neq("profile_id", me.id)
             .order("created_at", { ascending: false })
