@@ -13,7 +13,11 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - run: npm run test:config
       - run: npm run test:images
       - run: npm run test:database
       - run: npm run build
+        env:
+          VITE_SUPABASE_URL: https://hfizymxlkyanxuhezpta.supabase.co
+          VITE_SUPABASE_ANON_KEY: sb_publishable_bz12YgjUZgdDUXEvfozjzg_yJVTpWnf
       - run: npm audit --audit-level=high
