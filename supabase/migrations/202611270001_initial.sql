@@ -1,0 +1,137 @@
+-- SHIROGRAM · ejecutar una vez en un proyecto Supabase nuevo.
+begin;
+create schema if not exists private;
+revoke all on schema private from public, anon, authenticated;
+create table public.profiles (
+ id uuid primary key default gen_random_uuid(), username text not null unique check (username ~ '^[a-z0-9_]{3,24}$'),
+ full_name text not null default '' check(length(full_name)<=60), avatar_url text, bio text not null default '' check(length(bio)<=300),
+ character_age int check(character_age between 12 and 99), grade_course text not null default '' check(length(grade_course)<=60),
+ club text not null default '' check(length(club)<=60), gang text check(length(gang)<=60),
+ role text not null default 'student' check(role in ('student','staff','official')),
+ is_verified boolean not null default false, is_featured boolean not null default false,
+ accepted_ic_rules boolean not null default false, rules_version text, rules_accepted_at timestamptz,
+ created_at timestamptz not null default now());
+create unique index one_featured_student on public.profiles(is_featured) where is_featured;
+create table private.profile_accounts(profile_id uuid primary key references public.profiles on delete cascade, user_id uuid not null unique references auth.users on delete cascade);
+create function public.my_profile_id() returns uuid language sql stable security definer set search_path='' as $$ select profile_id from private.profile_accounts where user_id=auth.uid() $$;
+create function public.is_staff() returns boolean language sql stable security definer set search_path='' as $$ select exists(select 1 from public.profiles where id=public.my_profile_id() and role='staff') $$;
+create function public.is_ready() returns boolean language sql stable security definer set search_path='' as $$ select exists(select 1 from public.profiles where id=public.my_profile_id() and accepted_ic_rules and rules_version='2026-11-v1' and length(full_name)>0 and character_age is not null and length(grade_course)>0) $$;
+create function private.new_user() returns trigger language plpgsql security definer set search_path='' as $$ declare p uuid:=gen_random_uuid(); begin
+ insert into public.profiles(id,username) values(p,'u_'||substr(replace(p::text,'-',''),1,22));
+ insert into private.profile_accounts values(p,new.id); return new; end $$;
+create trigger on_auth_user_created after insert on auth.users for each row execute function private.new_user();
+create function public.complete_onboarding(p_username text,p_name text,p_age int,p_course text,p_accept boolean) returns void language plpgsql security definer set search_path='' as $$ begin
+ if auth.uid() is null or p_accept is not true or length(trim(p_name))=0 or length(trim(p_course))=0 or p_age is null then raise exception 'Completa el personaje y acepta las normas'; end if;
+ update public.profiles set username=lower(trim(p_username)),full_name=trim(p_name),character_age=p_age,grade_course=trim(p_course),accepted_ic_rules=true,rules_version='2026-11-v1',rules_accepted_at=now() where id=public.my_profile_id(); end $$;
+create table private.media (
+ id uuid primary key default gen_random_uuid(), profile_id uuid not null references public.profiles on delete cascade,
+ staging_key text not null unique, final_key text unique, image_url text, size_bytes int not null check(size_bytes between 1 and 8388608), mime text not null check(mime in ('image/jpeg','image/png','image/webp')),
+ status text not null default 'pending' check(status in ('pending','ready','attached','deleting')), created_at timestamptz not null default now());
+create table public.posts (
+ id uuid primary key default gen_random_uuid(),profile_id uuid references public.profiles on delete cascade,
+ image_url text not null,caption text not null default '' check(length(caption)<=2200), location text not null default '' check(length(location)<=80),
+ category text not null check(category in ('My daily life','Outfit of the day','School moments','Friendship','Anonymous thoughts','Late night','Club activities','Gang life','Official Event')),
+ is_anonymous boolean not null default false, created_at timestamptz not null default now(),
+ check((is_anonymous and profile_id is null) or (not is_anonymous and profile_id is not null)));
+create index posts_cursor on public.posts(created_at desc,id desc);
+create index posts_profile on public.posts(profile_id,created_at desc);
+create index posts_category on public.posts(category,created_at desc);
+create table private.post_authors(post_id uuid primary key references public.posts on delete cascade, profile_id uuid not null references public.profiles on delete cascade,media_id uuid not null unique references private.media);
+create index authors_profile on private.post_authors(profile_id);
+create table public.post_likes(post_id uuid references public.posts on delete cascade,profile_id uuid references public.profiles on delete cascade,created_at timestamptz not null default now(),primary key(post_id,profile_id));
+create table public.post_comments(id uuid primary key default gen_random_uuid(),post_id uuid not null references public.posts on delete cascade,profile_id uuid not null references public.profiles on delete cascade,content text not null check(length(trim(content)) between 1 and 1000),created_at timestamptz not null default now());
+create index comments_post on public.post_comments(post_id,created_at);
+create table public.follows(follower_id uuid references public.profiles on delete cascade,following_id uuid references public.profiles on delete cascade,created_at timestamptz not null default now(),primary key(follower_id,following_id),check(follower_id<>following_id));
+create index follows_target on public.follows(following_id);
+create table public.reports(id uuid primary key default gen_random_uuid(),reporter_id uuid not null references public.profiles on delete cascade,post_id uuid not null references public.posts on delete cascade,reason text not null check(length(trim(reason)) between 5 and 1000),status text not null default 'pending' check(status in ('pending','resolved')),created_at timestamptz not null default now(),unique(reporter_id,post_id));
+create index reports_status on public.reports(status,created_at);
+create table public.moderation_log(id uuid primary key default gen_random_uuid(),staff_id uuid not null references public.profiles, action text not null,target_id uuid not null,details jsonb not null default '{}',created_at timestamptz not null default now());
+create function public.create_post(p_media uuid,p_caption text,p_location text,p_category text,p_anonymous boolean) returns uuid language plpgsql security definer set search_path='' as $$ declare m private.media; pid uuid:=gen_random_uuid(); begin
+ if not public.is_ready() then raise exception 'Completa el onboarding'; end if;
+ select * into m from private.media where id=p_media and profile_id=public.my_profile_id() and status='ready' for update;
+ if m.id is null then raise exception 'Imagen no autorizada o no verificada'; end if;
+ if p_category='Official Event' and not exists(select 1 from public.profiles where id=public.my_profile_id() and role in ('staff','official')) then raise exception 'Solo cuentas institucionales'; end if;
+ insert into public.posts(id,profile_id,image_url,caption,location,category,is_anonymous) values(pid,case when p_anonymous then null else public.my_profile_id() end,m.image_url,p_caption,p_location,p_category,p_anonymous);
+ insert into private.post_authors values(pid,public.my_profile_id(),m.id); update private.media set status='attached' where id=m.id;return pid;end $$;
+create function public.staff_author(p_post uuid) returns uuid language plpgsql stable security definer set search_path='' as $$ begin if not public.is_staff() then raise exception 'Solo staff';end if;return (select profile_id from private.post_authors where post_id=p_post);end $$;
+create function public.moderate(p_action text,p_target uuid,p_value boolean default false) returns void language plpgsql security definer set search_path='' as $$ begin
+ if not public.is_staff() or not public.is_ready() then raise exception 'Solo staff';end if;
+ if p_action='delete_post' then
+ update private.media set status='deleting' where id=(select media_id from private.post_authors where post_id=p_target);
+ delete from public.posts where id=p_target;
+ elsif p_action='resolve_report' then update public.reports set status='resolved' where id=p_target;
+ elsif p_action='verify' then update public.profiles set is_verified=p_value where id=p_target;
+ elsif p_action='feature' then
+ perform pg_advisory_xact_lock(17012026);
+ if p_value and not exists(select 1 from public.profiles where id=p_target and role='student') then raise exception 'Selecciona un estudiante';end if;
+ if p_value then update public.profiles set is_featured=false where is_featured;end if;
+ update public.profiles set is_featured=p_value where id=p_target;
+ else raise exception 'Acción inválida';end if;
+ insert into public.moderation_log(staff_id,action,target_id,details) values(public.my_profile_id(),p_action,p_target,jsonb_build_object('value',p_value));end $$;
+-- Backend-only media operations. No access for JWTs from browsers.
+create function public.media_reserve(p_profile uuid,p_size int,p_mime text) returns jsonb language plpgsql security definer set search_path='' as $$ declare m private.media;begin
+ if not exists(select 1 from public.profiles where id=p_profile and accepted_ic_rules and rules_version='2026-11-v1') then raise exception 'Onboarding requerido';end if;
+ perform 1 from public.profiles where id=p_profile for update;
+ if (select count(*) from private.media where profile_id=p_profile and created_at>now()-interval '1 hour')>=20 then raise exception 'Límite de subidas alcanzado';end if;
+ insert into private.media(profile_id,staging_key,size_bytes,mime) values(p_profile,'staging/'||gen_random_uuid()::text,p_size,p_mime) returning * into m;return to_jsonb(m);end $$;
+create function public.media_get(p_id uuid,p_profile uuid) returns jsonb language sql security definer set search_path='' as $$ select to_jsonb(m) from private.media m where id=p_id and profile_id=p_profile and status in ('pending','ready') and created_at>now()-interval '15 minutes' $$;
+create function public.media_ready(p_id uuid,p_profile uuid,p_key text,p_url text) returns void language sql security definer set search_path='' as $$ update private.media set final_key=p_key,image_url=p_url,status='ready' where id=p_id and profile_id=p_profile and status='pending' $$;
+create function public.media_cleanup_list() returns jsonb language sql security definer set search_path='' as $$ with candidates as (select id from private.media where status='deleting' or (status in ('pending','ready') and created_at<now()-interval '24 hours') order by created_at limit 100 for update skip locked), claimed as (update private.media set status='deleting' where id in (select id from candidates) returning *) select coalesce(jsonb_agg(to_jsonb(claimed)),'[]'::jsonb) from claimed $$;
+create function public.media_cleanup_done(p_id uuid) returns void language sql security definer set search_path='' as $$ delete from private.media where id=p_id and (status='deleting' or (status in ('pending','ready') and created_at<now()-interval '24 hours')) $$;
+create table private.avatar_media(profile_id uuid primary key references public.profiles on delete cascade,media_id uuid not null unique references private.media);
+alter table private.avatar_media enable row level security;
+create function public.set_avatar(p_media uuid) returns void language plpgsql security definer set search_path='' as $$ declare m private.media; old_id uuid;begin
+ if not public.is_ready() then raise exception 'Completa el onboarding';end if;
+ perform 1 from public.profiles where id=public.my_profile_id() for update;
+ select * into m from private.media where id=p_media and profile_id=public.my_profile_id() and status='ready' for update;
+ if m.id is null then raise exception 'Imagen no autorizada';end if;
+ select media_id into old_id from private.avatar_media where profile_id=public.my_profile_id();
+ update private.media set status='deleting' where id=old_id;
+ insert into private.avatar_media values(public.my_profile_id(),m.id) on conflict(profile_id) do update set media_id=excluded.media_id;
+ update public.profiles set avatar_url=m.image_url where id=public.my_profile_id();
+ update private.media set status='attached' where id=m.id;
+ end $$;
+-- Enable RLS on every table, including private relations.
+alter table public.profiles enable row level security;
+alter table public.posts enable row level security;
+alter table public.post_likes enable row level security;
+alter table public.post_comments enable row level security;
+alter table public.follows enable row level security;
+alter table public.reports enable row level security;
+alter table public.moderation_log enable row level security;
+alter table private.profile_accounts enable row level security;
+alter table private.post_authors enable row level security;
+alter table private.media enable row level security;
+revoke all on all tables in schema public from anon, authenticated;
+revoke all on all tables in schema private from anon, authenticated;
+grant select on public.profiles to authenticated;
+grant update(username,full_name,bio,character_age,grade_course,club,gang) on public.profiles to authenticated;
+grant select on public.posts to authenticated;
+grant select,insert,delete on public.post_likes,public.follows to authenticated;
+grant select,insert,delete on public.post_comments to authenticated;
+grant select on public.reports,public.moderation_log to authenticated;
+grant insert(reporter_id,post_id,reason) on public.reports to authenticated;
+create policy profile_read on public.profiles for select to authenticated using(id=public.my_profile_id() or public.is_ready());
+create policy profile_edit on public.profiles for update to authenticated using(id=public.my_profile_id()) with check(id=public.my_profile_id());
+create policy post_read on public.posts for select to authenticated using(public.is_ready());
+create policy likes_read on public.post_likes for select to authenticated using(public.is_ready());
+create policy likes_add on public.post_likes for insert to authenticated with check(public.is_ready() and profile_id=public.my_profile_id());
+create policy likes_remove on public.post_likes for delete to authenticated using(public.is_ready() and profile_id=public.my_profile_id());
+create policy comments_read on public.post_comments for select to authenticated using(public.is_ready());
+create policy comments_add on public.post_comments for insert to authenticated with check(public.is_ready() and profile_id=public.my_profile_id());
+create policy comments_remove on public.post_comments for delete to authenticated using(public.is_ready() and (profile_id=public.my_profile_id() or public.is_staff()));
+create policy follows_read on public.follows for select to authenticated using(public.is_ready());
+create policy follows_add on public.follows for insert to authenticated with check(public.is_ready() and follower_id=public.my_profile_id());
+create policy follows_remove on public.follows for delete to authenticated using(public.is_ready() and follower_id=public.my_profile_id());
+create policy reports_add on public.reports for insert to authenticated with check(public.is_ready() and reporter_id=public.my_profile_id());
+create policy reports_staff on public.reports for select to authenticated using(public.is_ready() and public.is_staff());
+create policy log_staff on public.moderation_log for select to authenticated using(public.is_ready() and public.is_staff());
+-- Explicit execution grants: new functions are executable by PUBLIC unless revoked.
+revoke execute on all functions in schema public from public,anon,authenticated;
+revoke execute on all functions in schema private from public,anon,authenticated;
+grant execute on function public.my_profile_id(),public.is_staff(),public.is_ready(),public.complete_onboarding(text,text,int,text,boolean),public.create_post(uuid,text,text,text,boolean),public.staff_author(uuid),public.moderate(text,uuid,boolean),public.set_avatar(uuid) to authenticated;
+grant execute on function public.media_reserve(uuid,int,text),public.media_get(uuid,uuid),public.media_ready(uuid,uuid,text,text),public.media_cleanup_list(),public.media_cleanup_done(uuid) to service_role;
+commit;
+-- Supabase Realtime: publish only likes (never private.post_authors).
+-- Run independently if your local PostgreSQL has no supabase_realtime publication.
+do $$ begin if exists(select 1 from pg_publication where pubname='supabase_realtime') then alter publication supabase_realtime add table public.post_likes;end if;end $$;
