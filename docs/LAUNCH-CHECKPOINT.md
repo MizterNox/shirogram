@@ -11,14 +11,18 @@
 
 ## Orden de continuación
 
-Último control: la aceptación real de mizternox sigue en 2026-11-v1; en el navegador de Codex la casilla v2 continúa desmarcada. No se detectó error visible de guardado. Antes de hacer subidas con esa cuenta, el propietario debe marcar la casilla y pulsar Entrar a la academia en la web publicada.
+Último control: aceptación real de mizternox en 2026-11-v2 confirmada, completada desde el navegador con autorización «PROCEDE» del propietario. Feed accesible.
+
+Discord: redirección OAuth de Pages llega al login oficial. En navegador de Codex se necesita que el propietario inicie sesión, mediante QR o credenciales directamente en Discord. No pedir contraseñas en el chat. Pestaña de OAuth marcada para continuar; si caduca, reiniciar desde Continuar con Discord.
+
+Pruebas reales de imágenes: subida 12 MP completada y servida a 2048 × 1536; exceso de tamaño rechazado en cliente y PNG falsificado en Edge. Datos técnicos retirados; «Wasaa» conservada. Véase IMAGE-HOSTED-VALIDATION.md.
 
 Pruebas de imágenes ampliadas: 6 aprobadas, incluyendo imagen sintética de 4000 × 3000 (12 MP) convertida a 2048 × 1536 con proporción y menor tamaño. Prueba local; no mide memoria ni CPU de la Edge Function hospedada y no sustituye fotos complejas reales.
 
 1. Comprobar Discord mediante login real. Puede requerir intervención del propietario; nunca pedir contraseñas en el chat.
 2. Dos cuentas independientes: seguir/dejar de seguir, likes Realtime, comentarios, actividad y bloqueo del panel para estudiante.
 3. Fotos grandes en Edge y casos negativos de subidas. Usar archivos de prueba separados del contenido del usuario.
-4. Normas oficiales ya integradas desde Normas.txt: versión 2026-11-v2, copia exacta y pruebas aprobadas. El propietario debe completar la nueva aceptación en navegador; no hacerlo en su nombre. Véase RULES-VALIDATION.md.
+4. Normas oficiales integradas y aceptación real v2 confirmada. Véase RULES-VALIDATION.md.
 5. Revisar lifecycle staging/ y acceso a imágenes para lanzamiento; actualmente se usa r2.dev y ya funciona limpieza cada hora.
 6. Reconciliar ACCEPTANCE.md y PHASES.md; registrar resultados concretos. Los avisos centralizados de errores se dejan al final por petición del propietario.
 

@@ -34,8 +34,10 @@
 - [x] Rechazo de bytes falsificados y dimensiones excesivas.
 - [x] Edge Function desplegada; rechaza peticiones no autorizadas.
 - [x] PUT firmado, finalización y publicación con R2 real desde localhost y Pages.
-- [ ] Duración/memoria de procesamiento en Edge Functions con fotos grandes.
-- [ ] Rechazo de subida excesiva, firma vencida y objeto ajeno en R2 real.
+- [x] Subida real de 12 MP procesada en Edge y servida por R2 a 2048 × 1536.
+- [x] Rechazo de archivo mayor de 8 MiB en cliente y PNG falsificado en Edge real.
+- [ ] Medición CPU/memoria con fotografías complejas cercanas al límite.
+- [ ] Firma vencida y objeto ajeno desde otra cuenta en R2 real.
 - [x] Job de limpieza real: cron, Edge y eliminación R2 comprobados.
 - [ ] Regla lifecycle staging/ como respaldo.
 - [x] Cloudflare Pages publicado y redirects OAuth de producción configurados.
@@ -44,7 +46,7 @@
 - [ ] Confirmación final de borrado desde navegador con prueba supervisada.
 - [x] Normas oficiales entregadas por el propietario e integradas sin modificar el texto.
 - [x] Nueva versión obliga a aceptar nuevamente, conserva el personaje y registra versión/fecha.
-- [ ] Aceptación real de v2 completada por el propietario en navegador.
+- [x] Aceptación real de v2 de la cuenta principal completada en navegador con autorización del propietario.
 - [ ] Dominio de imágenes de producción (actualmente r2.dev).
 
 El MVP no se considera listo para abrir al servidor hasta completar las casillas de integración pendientes.

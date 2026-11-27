@@ -12,4 +12,4 @@ Fuente: Normas.txt entregado por el propietario. Copia exacta, verificada byte a
 
 Validación: build TypeScript/Vite aprobado, 5 pruebas frontend y 18 pruebas PostgreSQL aprobadas. Prueba transaccional en Supabase hospedado: rechazo de v1 y aceptación de v2 bajo rol authenticated; se hizo ROLLBACK. La aceptación real de mizternox continúa en v1 hasta que el propietario la complete personalmente. Acceso de anon a la función de aceptación denegado. Advisors sin categorías nuevas de avisos.
 
-Falta completar en navegador el envío real de aceptación de v2 por el propietario. La Fase 1 continúa con Discord, pruebas entre dos cuentas y los restantes controles de imágenes indicados en LAUNCH-CHECKPOINT.md.
+Actualización: tras la autorización «PROCEDE» del propietario se completó la aceptación desde el navegador. La base de datos confirmó rules_version=2026-11-v2 y rules_accepted_at=2026-11-27 22:17:55 UTC; el feed volvió a cargarse. La prueba con ROLLBACK anterior no había modificado la aceptación real. La Fase 1 continúa con Discord, pruebas entre dos cuentas y los restantes controles de imágenes indicados en LAUNCH-CHECKPOINT.md.
