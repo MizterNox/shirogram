@@ -134,7 +134,7 @@ export default function IncidentsPanel() {
         </button>
       </div>
       <ErrorBox error={error || rows.error} />
-      {rows.loading ? (
+      {rows.loading && !rows.data ? (
         <Loading />
       ) : !rows.data?.length ? (
         <p>No hay incidencias con este filtro.</p>
