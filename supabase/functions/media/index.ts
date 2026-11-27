@@ -64,10 +64,13 @@ Deno.serve(async (req: Request) => {
   try {
     const body = await req.json();
     if (body.action === "cleanup") {
+      const authorization = req.headers.get("Authorization") || "";
+      const token = authorization.startsWith("Bearer ")
+        ? authorization.slice(7)
+        : "";
       if (
-        !Deno.env.get("CLEANUP_SECRET") ||
-        req.headers.get("Authorization") !==
-          "Bearer " + Deno.env.get("CLEANUP_SECRET")
+        !/^[a-f0-9]{64}$/.test(token) ||
+        !(await rpc("media_cleanup_authorize", { p_token: token }))
       )
         return json({ error: "No autorizado" }, 401);
       if (!storageConfigured((key) => Deno.env.get(key)))
@@ -78,7 +81,11 @@ Deno.serve(async (req: Request) => {
       const rows = await rpc("media_cleanup_list");
       let removed = 0;
       for (const row of rows) {
-        for (const key of [row.staging_key, row.final_key].filter(Boolean)) {
+        // Finalize may have stored the JPEG before its database update failed.
+        for (const key of [
+          row.staging_key,
+          row.final_key || "images/" + row.id + ".jpg",
+        ].filter(Boolean)) {
           const response = await r2().fetch(objectUrl(key), {
             method: "DELETE",
           });

@@ -238,6 +238,15 @@ await test("La limpieza reserva objetos y bloquea su publicación posterior", as
   const rows = (await db.query("select public.media_cleanup_list() as rows"))
     .rows[0].rows;
   assert(rows.some((r) => r.id === m.id && r.status === "deleting"));
+  const attached = (
+    await db.query("select id from private.media where status='attached'")
+  ).rows;
+  assert(attached.length > 0);
+  assert(
+    attached.every(
+      (item) => !rows.some((candidate) => candidate.id === item.id),
+    ),
+  );
   await denied(() =>
     as(u1, "select public.create_post($1,'','','My daily life',false)", [m.id]),
   );
@@ -261,6 +270,53 @@ await test("No acepta roles falsificados ni inserción directa de publicaciones"
       [p1],
     ),
   );
+});
+const cleanupMigration = await readFile(
+  new URL(
+    "../supabase/migrations/20261127205245_scheduled_media_cleanup.sql",
+    import.meta.url,
+  ),
+  "utf8",
+);
+await db.exec(cleanupMigration.split("-- HOSTED SCHEDULER:")[0]);
+const ticket = "1".repeat(64);
+await test("Solo el backend puede consumir autorizaciones de limpieza", async () => {
+  await denied(() =>
+    as(u1, "select public.media_cleanup_authorize($1)", [ticket]),
+  );
+  await denied(() => as(u1, "select * from private.cleanup_tickets"));
+  await db.exec("set role anon");
+  try {
+    await denied(() =>
+      db.query("select public.media_cleanup_authorize($1)", [ticket]),
+    );
+  } finally {
+    await db.exec("reset role");
+  }
+});
+async function authorize(token) {
+  await db.exec("set role service_role");
+  try {
+    return (
+      await db.query("select public.media_cleanup_authorize($1) as ok", [token])
+    ).rows[0].ok;
+  } finally {
+    await db.exec("reset role");
+  }
+}
+await test("La autorización de limpieza caduca y se consume una sola vez", async () => {
+  assert.equal(await authorize("invalid"), false);
+  assert.equal(await authorize(ticket), false);
+  await db.query(
+    "insert into private.cleanup_tickets values(sha256(convert_to($1,'UTF8')),now()-interval '1 second',null)",
+    [ticket],
+  );
+  assert.equal(await authorize(ticket), false);
+  await db.query(
+    "update private.cleanup_tickets set expires_at=now()+interval '5 minutes'",
+  );
+  assert.equal(await authorize(ticket), true);
+  assert.equal(await authorize(ticket), false);
 });
 console.log(checks + " pruebas de seguridad y comportamiento aprobadas");
 await db.close();

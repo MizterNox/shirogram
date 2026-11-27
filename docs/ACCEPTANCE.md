@@ -20,10 +20,12 @@
 - [x] TypeScript estricto y build de producción.
 - [x] Hashtags Unicode y validación de imágenes.
 - [x] Vista inicial inspeccionada en navegador.
-- [ ] Recorrido de primer acceso con Discord y Google.
+- [x] Google, onboarding y sesión real en Pages.
+- [ ] Login real con Discord.
 - [ ] Recorrido móvil y escritorio de todas las vistas autenticadas.
 - [ ] Seguir y dejar de seguir entre personajes reales.
-- [ ] Like y retirada reflejados en dos sesiones con Realtime.
+- [x] Like y retirada con Realtime entre dos pestañas de la misma cuenta.
+- [ ] Realtime entre dos cuentas independientes.
 - [ ] Comentarios y reportes desde dos sesiones.
 
 ## R2 y hosting
@@ -31,11 +33,16 @@
 - [x] Conversión/saneamiento local de JPEG, PNG y WebP.
 - [x] Rechazo de bytes falsificados y dimensiones excesivas.
 - [x] Edge Function desplegada; rechaza peticiones no autorizadas.
-- [ ] PUT firmado, finalización y publicación con R2 real.
+- [x] PUT firmado, finalización y publicación con R2 real desde localhost y Pages.
 - [ ] Duración/memoria de procesamiento en Edge Functions con fotos grandes.
 - [ ] Rechazo de subida excesiva, firma vencida y objeto ajeno en R2 real.
-- [ ] Job de limpieza y regla lifecycle staging/ configurados.
-- [ ] Cloudflare Pages publicado y redirects OAuth definitivos.
-- [ ] Normas oficiales y primer staff configurados.
+- [x] Job de limpieza real: cron, Edge y eliminación R2 comprobados.
+- [ ] Regla lifecycle staging/ como respaldo.
+- [x] Cloudflare Pages publicado y redirects OAuth de producción configurados.
+- [x] Primer staff mizternox; reportes, autoría y estados de cuentas desde UI.
+- [x] Borrado por función moderate y auditoría; confirmación/cancelación desde UI.
+- [ ] Confirmación final de borrado desde navegador con prueba supervisada.
+- [ ] Normas oficiales revisadas por el servidor.
+- [ ] Dominio de imágenes de producción (actualmente r2.dev).
 
 El MVP no se considera listo para abrir al servidor hasta completar las casillas de integración pendientes.

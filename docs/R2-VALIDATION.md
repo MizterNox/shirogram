@@ -9,8 +9,8 @@ Fecha: 27 de noviembre de 2026.
 - Publicación visible en Inicio y en la cuadrícula del perfil.
 - Like y retirada sincronizados con Realtime entre dos pestañas, sin recargar y usando la misma cuenta. La prueba con dos cuentas diferentes sigue pendiente.
 - Comentario insertado y eliminado desde la interfaz.
-- Publicación técnica retirada de la base; el objeto R2 queda marcado deleting para el proceso de limpieza. Falta configurar CLEANUP_SECRET y el programador de limpieza. No se accedió a secretos desde las herramientas ni se guardaron en GitHub.
+- Publicación técnica retirada de la base. Actualización: el objeto R2 se eliminó mediante la limpieza programada validada; véase CLEANUP-VALIDATION.md. No se guardaron secretos de servidor en GitHub.
 
-Pendientes antes del lanzamiento: fotos grandes y consumo de recursos en Edge Functions; pruebas entre dos cuentas; moderación desde UI con el primer staff; regla de ciclo de vida staging/ y limpieza programada; dominio de imágenes de producción; Cloudflare Pages y redirects definitivos; normas oficiales del servidor.
+Pendientes antes del lanzamiento: fotos grandes y consumo de recursos en Edge Functions; pruebas entre dos cuentas; regla de ciclo de vida staging/ de respaldo; dominio de imágenes de producción; login Discord y normas oficiales del servidor. Pages, OAuth Google, panel staff y limpieza automática ya tienen validaciones separadas en docs/PHASES.md.
 
 La URL r2.dev se utiliza para pruebas; requiere sustituirse por un dominio personalizado para producción.
