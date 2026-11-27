@@ -14,7 +14,7 @@
 1. Comprobar Discord mediante login real. Puede requerir intervención del propietario; nunca pedir contraseñas en el chat.
 2. Dos cuentas independientes: seguir/dejar de seguir, likes Realtime, comentarios, actividad y bloqueo del panel para estudiante.
 3. Fotos grandes en Edge y casos negativos de subidas. Usar archivos de prueba separados del contenido del usuario.
-4. Reemplazar normas provisionales con las oficiales facilitadas por el propietario. No inventar la aprobación del servidor.
+4. Normas oficiales ya integradas desde Normas.txt: versión 2026-11-v2, copia exacta y pruebas aprobadas. El propietario debe completar la nueva aceptación en navegador; no hacerlo en su nombre. Véase RULES-VALIDATION.md.
 5. Revisar lifecycle staging/ y acceso a imágenes para lanzamiento; actualmente se usa r2.dev y ya funciona limpieza cada hora.
 6. Reconciliar ACCEPTANCE.md y PHASES.md; registrar resultados concretos. Los avisos centralizados de errores se dejan al final por petición del propietario.
 

@@ -20,7 +20,7 @@ export const categoryLabels: Record<string, string> = {
   "Gang life": "Vida de pandilla",
   "Official Event": "Evento oficial",
 };
-export const RULES_VERSION = "2026-11-v1";
+export const RULES_VERSION = "2026-11-v2";
 export const rules = [
   "Publica como tu personaje y mantén las interacciones dentro del rol (IC).",
   "No compartas datos personales OOC ni contenido de otras personas sin permiso.",

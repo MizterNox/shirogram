@@ -16,6 +16,15 @@ await db.exec(
   ),
 );
 let checks = 0;
+await db.exec(
+  await readFile(
+    new URL(
+      "../supabase/migrations/20261127215404_official_academy_rules.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  ),
+);
 async function test(name, fn) {
   await fn();
   checks++;
@@ -64,9 +73,50 @@ await test("Onboarding impide usar funciones sociales", async () => {
 for (let i = 0; i < 3; i++)
   await as(
     [u1, u2, u3][i],
-    "select public.complete_onboarding($1,'Personaje',17,'2-B',true)",
+    "select public.complete_onboarding($1,'Personaje',17,'2-B',true,'2026-11-v2')",
     ["persona_" + i],
   );
+await test("Las normas provisionales no habilitan acceso ni subidas; se exige versión vigente", async () => {
+  await db.query(
+    "update public.profiles set rules_version='2026-11-v1' where id=$1",
+    [p1],
+  );
+  assert.equal(
+    (await as(u1, "select public.is_ready() as ready")).rows[0].ready,
+    false,
+  );
+  await denied(() =>
+    db.query("select public.media_reserve($1,128,'image/jpeg')", [p1]),
+  );
+  await denied(() =>
+    as(
+      u1,
+      "select public.complete_onboarding('persona_0','Personaje',17,'2-B',true)",
+    ),
+  );
+  await denied(() =>
+    as(
+      u1,
+      "select public.complete_onboarding('persona_0','Personaje',17,'2-B',true,'2026-11-v1')",
+    ),
+  );
+  await as(
+    u1,
+    "select public.complete_onboarding('persona_0','Personaje',17,'2-B',true,'2026-11-v2')",
+  );
+  assert.equal(
+    (await as(u1, "select public.is_ready() as ready")).rows[0].ready,
+    true,
+  );
+  const row = (
+    await db.query(
+      "select rules_version, rules_accepted_at from public.profiles where id=$1",
+      [p1],
+    )
+  ).rows[0];
+  assert.equal(row.rules_version, "2026-11-v2");
+  assert(row.rules_accepted_at);
+});
 await test("No permite autoasignar rol, verificación o destacado", async () => {
   for (const field of ["role='staff'", "is_verified=true", "is_featured=true"])
     await denied(() =>

@@ -42,7 +42,9 @@
 - [x] Primer staff mizternox; reportes, autoría y estados de cuentas desde UI.
 - [x] Borrado por función moderate y auditoría; confirmación/cancelación desde UI.
 - [ ] Confirmación final de borrado desde navegador con prueba supervisada.
-- [ ] Normas oficiales revisadas por el servidor.
+- [x] Normas oficiales entregadas por el propietario e integradas sin modificar el texto.
+- [x] Nueva versión obliga a aceptar nuevamente, conserva el personaje y registra versión/fecha.
+- [ ] Aceptación real de v2 completada por el propietario en navegador.
 - [ ] Dominio de imágenes de producción (actualmente r2.dev).
 
 El MVP no se considera listo para abrir al servidor hasta completar las casillas de integración pendientes.

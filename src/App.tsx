@@ -1,5 +1,12 @@
 import { useEffect, useState } from "react";
-import { Link, NavLink, Route, Routes, useNavigate } from "react-router-dom";
+import {
+  Link,
+  NavLink,
+  Route,
+  Routes,
+  useNavigate,
+  useLocation,
+} from "react-router-dom";
 import {
   Home,
   Compass,
@@ -14,10 +21,12 @@ import {
 } from "lucide-react";
 import type { Session } from "@supabase/supabase-js";
 import { configured, db, result, supabase } from "./lib/supabase";
-import { isReady, rules, type Profile } from "./lib/domain";
+import { isReady, RULES_VERSION, type Profile } from "./lib/domain";
+import { RulesContent, RulesPage } from "./components/RulesContent";
 import { Avatar, ErrorBox, Loading } from "./components/ui";
 import { Feed, Explore, Activity, ProfilePage, Publish, Staff } from "./pages";
 export default function App() {
+  const location = useLocation();
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(configured);
@@ -73,6 +82,7 @@ export default function App() {
       void refresh();
     }
   }, [session?.user.id]);
+  if (location.pathname === "/rules") return <RulesPage />;
   if (!configured) return <Welcome setup />;
   if (loading) return <Loading />;
   if (!session) return <Welcome />;
@@ -93,7 +103,7 @@ export default function App() {
         </button>
       </main>
     );
-  if (!isReady(profile)) return <Onboarding done={refresh} />;
+  if (!isReady(profile)) return <Onboarding profile={profile} done={refresh} />;
   if (!profile) return <Loading />;
   const nav = [
     { to: "/", label: "Inicio", icon: Home },
@@ -293,13 +303,20 @@ function Welcome({ setup = false }: { setup?: boolean }) {
           ficticios y acontecimientos IC.
         </small>
         <footer>
+          <Link to="/rules">Normas de la comunidad</Link>
           HECHO PARA SHIROGANE ACADEMY <Wind size={15} />
         </footer>
       </main>
     </div>
   );
 }
-function Onboarding({ done }: { done: () => Promise<void> }) {
+function Onboarding({
+  done,
+  profile,
+}: {
+  done: () => Promise<void>;
+  profile: Profile | null;
+}) {
   const [accept, setAccept] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
@@ -316,6 +333,7 @@ function Onboarding({ done }: { done: () => Promise<void> }) {
           p_age: Number(f.get("age")),
           p_course: f.get("course"),
           p_accept: accept,
+          p_rules_version: RULES_VERSION,
         }),
       );
       await done();
@@ -329,7 +347,11 @@ function Onboarding({ done }: { done: () => Promise<void> }) {
     <main className="auth-card">
       <div className="brand">shirogram 🎐</div>
       <h1>Tu historia, tu personaje.</h1>
-      <p>Completa tu identidad en Shirogane Academy.</p>
+      <p>
+        {profile?.accepted_ic_rules
+          ? "Actualizamos las normas oficiales. Revisa y acepta la nueva versión para continuar; los datos de tu personaje se conservan."
+          : "Completa tu identidad en Shirogane Academy."}
+      </p>
       <form onSubmit={submit}>
         <label>
           Nombre de usuario
@@ -339,32 +361,42 @@ function Onboarding({ done }: { done: () => Promise<void> }) {
             required
             minLength={3}
             maxLength={24}
+            defaultValue={profile?.accepted_ic_rules ? profile.username : ""}
           />
         </label>
         <label>
           Nombre del personaje
-          <input name="name" required maxLength={60} />
+          <input
+            name="name"
+            required
+            maxLength={60}
+            defaultValue={profile?.full_name || ""}
+          />
         </label>
         <div className="form-row">
           <label>
             Edad del personaje
-            <input name="age" type="number" min={12} max={99} required />
+            <input
+              name="age"
+              type="number"
+              min={12}
+              max={99}
+              required
+              defaultValue={profile?.character_age || ""}
+            />
           </label>
           <label>
             Curso
-            <input name="course" placeholder="2-B" required maxLength={60} />
+            <input
+              name="course"
+              placeholder="2-B"
+              required
+              maxLength={60}
+              defaultValue={profile?.grade_course || ""}
+            />
           </label>
         </div>
-        <div className="rules">
-          <strong>
-            Normas provisionales · pendientes de revisión del servidor
-          </strong>
-          <ul>
-            {rules.map((r) => (
-              <li key={r}>{r}</li>
-            ))}
-          </ul>
-        </div>
+        <RulesContent />
         <label className="check">
           <input
             type="checkbox"

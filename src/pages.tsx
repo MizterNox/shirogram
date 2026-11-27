@@ -193,7 +193,7 @@ function CampusAside({ me }: { me: Profile }) {
         <span>SHIROGANE ACADEMY</span>
       </section>
       <footer className="aside-footer">
-        Comunidad · Normas IC/OOC
+        Comunidad · <Link to="/rules">Normas IC/OOC</Link>
         <br />© {new Date().getFullYear()} SHIROGRAM
       </footer>
     </aside>
@@ -536,9 +536,14 @@ export function ProfilePage({
           </div>
           <p className="bio">{p.bio}</p>
           {own ? (
-            <button className="secondary" onClick={() => setEdit(!edit)}>
-              {edit ? "Cancelar edición" : "Editar perfil"}
-            </button>
+            <div className="action-row">
+              <button className="secondary" onClick={() => setEdit(!edit)}>
+                {edit ? "Cancelar edición" : "Editar perfil"}
+              </button>
+              <Link className="button secondary" to="/rules">
+                Consultar normas
+              </Link>
+            </div>
           ) : (
             <button
               className={followed ? "secondary" : ""}
