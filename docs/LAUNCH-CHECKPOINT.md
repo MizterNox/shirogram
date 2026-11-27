@@ -11,6 +11,10 @@
 
 ## Orden de continuación
 
+Último control: la aceptación real de mizternox sigue en 2026-11-v1; en el navegador de Codex la casilla v2 continúa desmarcada. No se detectó error visible de guardado. Antes de hacer subidas con esa cuenta, el propietario debe marcar la casilla y pulsar Entrar a la academia en la web publicada.
+
+Pruebas de imágenes ampliadas: 6 aprobadas, incluyendo imagen sintética de 4000 × 3000 (12 MP) convertida a 2048 × 1536 con proporción y menor tamaño. Prueba local; no mide memoria ni CPU de la Edge Function hospedada y no sustituye fotos complejas reales.
+
 1. Comprobar Discord mediante login real. Puede requerir intervención del propietario; nunca pedir contraseñas en el chat.
 2. Dos cuentas independientes: seguir/dejar de seguir, likes Realtime, comentarios, actividad y bloqueo del panel para estudiante.
 3. Fotos grandes en Edge y casos negativos de subidas. Usar archivos de prueba separados del contenido del usuario.

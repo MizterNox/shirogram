@@ -47,3 +47,11 @@ test("Rechaza dimensiones excesivas antes de decodificar", async () => {
     /12 megapíxeles/,
   );
 });
+test("Foto de 12 megapíxeles: reduce a 2048 px conservando proporción", async () => {
+  const image = new Image(4000, 3000);
+  image.fill(0xbaa6fdff);
+  const encoded = await image.encodeJPEG();
+  const output = await sanitizeImage(encoded, "image/jpeg", Image);
+  assert.deepEqual(dimensions(output, "image/jpeg"), [2048, 1536]);
+  assert(output.length < encoded.length);
+});
