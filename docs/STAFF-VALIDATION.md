@@ -18,4 +18,4 @@ Se retiró el personaje temporal y se restauraron sus estados antes de borrarlo.
 
 ## Permisos
 
-17 pruebas PostgreSQL aprobadas: incluyen rechazo de elevación de privilegios, acceso privado, moderación por estudiantes y autorizaciones de limpieza. Falta el recorrido con dos cuentas reales independientes, incluyendo una cuenta estudiante.
+En esta comprobación inicial se aprobaron 17 pruebas PostgreSQL. Actualización: 18 pruebas locales aprobadas y recorrido con dos cuentas reales, incluyendo estudiante, completado en TWO-ACCOUNT-VALIDATION.md. También se validó el borrado final desde navegador con confirmación del propietario; las limitaciones históricas descritas arriba corresponden al recorrido inicial.

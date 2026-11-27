@@ -368,5 +368,135 @@ await test("La autorización de limpieza caduca y se consume una sola vez", asyn
   assert.equal(await authorize(ticket), true);
   assert.equal(await authorize(ticket), false);
 });
+const incidentsMigration = await readFile(
+  new URL(
+    "../supabase/migrations/20261127224534_staff_incidents.sql",
+    import.meta.url,
+  ),
+  "utf8",
+);
+await db.exec(incidentsMigration.split("-- HOSTED SCHEDULER:")[0]);
+let incident;
+await test("Incidencias identifican al actor en servidor y agrupan repeticiones", async () => {
+  incident = (
+    await as(
+      u1,
+      "select public.report_incident('/publish','image_upload','NETWORK_FAILURE') as id",
+    )
+  ).rows[0].id;
+  const same = (
+    await as(
+      u1,
+      "select public.report_incident('/publish','image_upload','NETWORK_FAILURE') as id",
+    )
+  ).rows[0].id;
+  assert.equal(incident, same);
+  const row = (
+    await db.query("select * from private.incidents where id=$1", [incident])
+  ).rows[0];
+  assert.equal(row.profile_id, p1);
+  assert.equal(row.occurrences, 2);
+});
+await test("Estudiantes no leen ni gestionan incidencias ni pueden enviar campos libres", async () => {
+  await denied(() => as(u1, "select * from private.incidents"));
+  await denied(() => as(u1, "select public.list_incidents()"));
+  await denied(() => as(u1, "select public.count_incidents()"));
+  await denied(() =>
+    as(u1, "select public.update_incident($1,'resolved','')", [incident]),
+  );
+  await denied(() =>
+    as(
+      u1,
+      "select public.report_incident('/publish?token=SECRET','database','NETWORK_FAILURE')",
+    ),
+  );
+  await denied(() =>
+    as(
+      u1,
+      "select public.report_incident('/publish','database','Bearer SECRET')",
+    ),
+  );
+  await denied(() =>
+    as(
+      u1,
+      "select public.report_incident('/publish','database','NETWORK_FAILURE','https://secret.example/token.js:1:2')",
+    ),
+  );
+  await denied(() =>
+    as(
+      u1,
+      "select public.report_incident('/staff','qa_test','QA_TEST','','test')",
+    ),
+  );
+});
+await test("Staff consulta, filtra y resuelve incidencias con nota y auditoría", async () => {
+  const rows = (
+    await as(u3, "select public.list_incidents('open','persona_0') as rows")
+  ).rows[0].rows;
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].id, incident);
+  await as(
+    u3,
+    "select public.update_incident($1,'in_progress','Revisando conexión')",
+    [incident],
+  );
+  await as(
+    u3,
+    "select public.update_incident($1,'resolved','Conexión restablecida')",
+    [incident],
+  );
+  assert.equal(
+    (await as(u3, "select public.count_incidents() as count")).rows[0].count,
+    0,
+  );
+  assert.equal(
+    (await as(u3, "select public.list_incidents('resolved') as rows")).rows[0]
+      .rows[0].note,
+    "Conexión restablecida",
+  );
+  await as(
+    u1,
+    "select public.report_incident('/publish','image_upload','NETWORK_FAILURE')",
+  );
+  assert.equal(
+    (await as(u3, "select public.count_incidents() as count")).rows[0].count,
+    1,
+  );
+  assert.equal(
+    (
+      await db.query(
+        "select count(*)::int as count from public.moderation_log where target_id=$1 and action like 'incident_%'",
+        [incident],
+      )
+    ).rows[0].count,
+    2,
+  );
+});
+await test("Incidencias limitan el envío por cuenta y no admiten llamadas anónimas", async () => {
+  for (let i = 0; i < 28; i++)
+    await as(
+      u1,
+      "select public.report_incident('/publish','image_upload','NETWORK_FAILURE')",
+    );
+  assert.equal(
+    (
+      await as(
+        u1,
+        "select public.report_incident('/publish','image_upload','NETWORK_FAILURE') as id",
+      )
+    ).rows[0].id,
+    null,
+  );
+  await db.exec("set role anon");
+  try {
+    await denied(() =>
+      db.query(
+        "select public.report_incident('/publish','database','NETWORK_FAILURE')",
+      ),
+    );
+  } finally {
+    await db.exec("reset role");
+  }
+});
 console.log(checks + " pruebas de seguridad y comportamiento aprobadas");
 await db.close();

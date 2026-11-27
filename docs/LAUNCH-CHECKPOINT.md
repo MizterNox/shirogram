@@ -15,16 +15,18 @@
 
 Discord validado: el propietario completó el acceso y regresó al feed de Pages. auth.identities confirma google y discord vinculados a la misma cuenta mizternox. No son dos usuarios independientes. El propietario confirmó disponer de una cuenta secundaria; se preparó Google con prompt=select_account para permitir elegirla. Usar un origen distinto para la segunda sesión (localhost frente a shirogram.pages.dev), conservando la sesión principal. No pedir credenciales en el chat.
 
+Actualización: segunda cuenta real qa_shirogram_2 completada y validación entre identidades aprobada: Realtime, comentarios, follows, actividad, reportes, anonimato, estados de cuenta y borrado UI autorizado. Datos técnicos e imágenes retirados; «Wasaa» conservada. Véase TWO-ACCOUNT-VALIDATION.md. El núcleo funcional de Fase 1 queda validado para beta controlada.
+
 Pruebas reales de imágenes: subida 12 MP completada y servida a 2048 × 1536; exceso de tamaño rechazado en cliente y PNG falsificado en Edge. Datos técnicos retirados; «Wasaa» conservada. Véase IMAGE-HOSTED-VALIDATION.md.
 
 Pruebas de imágenes ampliadas: 6 aprobadas, incluyendo imagen sintética de 4000 × 3000 (12 MP) convertida a 2048 × 1536 con proporción y menor tamaño. Prueba local; no mide memoria ni CPU de la Edge Function hospedada y no sustituye fotos complejas reales.
 
-1. Comprobar Discord mediante login real. Puede requerir intervención del propietario; nunca pedir contraseñas en el chat.
-2. Dos cuentas independientes: seguir/dejar de seguir, likes Realtime, comentarios, actividad y bloqueo del panel para estudiante.
-3. Fotos grandes en Edge y casos negativos de subidas. Usar archivos de prueba separados del contenido del usuario.
-4. Normas oficiales integradas y aceptación real v2 confirmada. Véase RULES-VALIDATION.md.
-5. Revisar lifecycle staging/ y acceso a imágenes para lanzamiento; actualmente se usa r2.dev y ya funciona limpieza cada hora.
-6. Reconciliar ACCEPTANCE.md y PHASES.md; registrar resultados concretos. Los avisos centralizados de errores se dejan al final por petición del propietario.
+1. Último bloque completado: incidencias en panel staff, captura estructurada, filtros, estados/notas y aviso cada 30 segundos. Prueba real resuelta 29ba4dfd-9200-4f54-9c17-9d2fc9728eb4. El propietario eligió correo para configurar después; no activar envíos sin configurar proveedor/remitente/destinatario. Véase INCIDENTS.md.
+2. Antes de apertura pública, revisar audiencia Google (actualmente testers) y dominio de imágenes (actualmente r2.dev).
+3. Controles adicionales de imágenes: fotografías complejas cercanas al límite, CPU/memoria, firma vencida y objeto ajeno. Usar archivos de prueba separados del contenido del usuario.
+4. Revisar lifecycle staging/ como respaldo; ya funciona la limpieza cada hora.
+5. Ejecutar prueba de carga antes de prometer un número de usuarios simultáneos.
+6. Google, Discord, normas v2, dos cuentas reales, recorridos sociales, permisos y moderación UI ya están validados. Consultar PHASES.md y TWO-ACCOUNT-VALIDATION.md para evitar repetir trabajo aprobado.
 
 ## Imágenes y cuotas
 

@@ -31,6 +31,7 @@ import {
   useLoad,
 } from "./components/ui";
 import PostCard from "./components/PostCard";
+import IncidentsPanel from "./components/IncidentsPanel";
 const postSelect = "*,profiles!posts_profile_id_fkey(*)";
 export function Feed({
   me,
@@ -869,6 +870,7 @@ export function Staff() {
       </span>
       <h1>Cuidemos la academia.</h1>
       <p>Acciones reservadas al staff y registradas para auditoría.</p>
+      <IncidentsPanel />
       <ErrorBox error={error} />
       {author && (
         <p className="private-notice" role="status">

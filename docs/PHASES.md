@@ -2,16 +2,19 @@
 
 Sitio publicado: https://shirogram.pages.dev
 
+El alcance funcional del MVP de la Fase 1 está implementado y los recorridos principales se validaron con dos cuentas reales. Estado: beta controlada; todavía no es una declaración de preparación para apertura pública o carga elevada.
+
 | Fase | Resultado | Validación |
 |---|---|---|
-| Base y seguridad | Completada | SQL/RLS/triggers y autoría privada; 18 pruebas PostgreSQL y prueba transaccional hospedada |
-| Acceso y perfiles | Google, Discord y onboarding reales validados | Ambos proveedores vinculados al mismo perfil mizternox; prueba con segunda cuenta pendiente |
-| Red social y R2 | Subidas reales completadas | Publicación e imagen visible en Inicio y Perfil; comentarios; like/unlike Realtime entre dos pestañas de la misma cuenta |
-| Moderación | Staff mizternox configurado | Reporte, autoría privada, resolver, verificar y destacar comprobados desde Pages; borrado mediante RPC bajo identidad staff y confirmación/cancelación desde UI |
+| Base y seguridad | Completada | SQL/RLS/triggers y autoría privada; 22 pruebas PostgreSQL y pruebas transaccionales hospedadas |
+| Acceso y perfiles | Google, Discord y onboarding reales validados | mizternox como staff y qa_shirogram_2 como estudiante; perfiles independientes y normas v2 |
+| Red social y R2 | Recorridos entre dos cuentas aprobados | Subidas reales, comentarios, seguir/dejar de seguir, actividad y like/unlike Realtime entre identidades diferentes |
+| Moderación | Validada entre cuentas | Reportar, resolver, consultar autor anónimo, verificar, destacar y borrado final autorizado desde UI; permisos del estudiante comprobados |
 | Cloudflare Pages | Publicado y validado | HTTPS, rutas profundas, Google OAuth y subida R2 desde shirogram.pages.dev |
 | Limpieza de R2 | Programada y validada | Tres medios retirados; ejecución real de cron y Edge HTTP 200; autorizaciones temporales de un solo uso |
 | Normativa oficial | Integrada y aceptada | Documento íntegro, lectura móvil, pruebas SQL y aceptación real v2 de mizternox desde navegador con autorización del propietario |
-| Preparación de lanzamiento | Pendiente | Dos cuentas, Discord, acciones móviles restantes, fotos grandes, lifecycle de respaldo y dominio de imágenes |
+| Preparación para apertura pública | Pendiente | Dominio de imágenes para producción, Google fuera de testers cuando corresponda, lifecycle de respaldo, medición de carga y fotografías complejas |
+| Incidencias técnicas | Implementadas en panel staff | Usuario, pantalla, operación, código, fechas, repeticiones, estados y nota de solución; aviso cada 30 s, acceso privado, prueba real aprobada. Correo diferido por petición del propietario |
 
 ## Evidencia
 
@@ -22,6 +25,8 @@ Sitio publicado: https://shirogram.pages.dev
 - [Limpieza programada y operación](CLEANUP-VALIDATION.md).
 - [Normas oficiales y nueva aceptación](RULES-VALIDATION.md).
 - [Imágenes de 12 MP y rechazos en entorno real](IMAGE-HOSTED-VALIDATION.md).
+- [Pruebas reales entre cuentas](TWO-ACCOUNT-VALIDATION.md).
+- [Incidencias y límites de captura](INCIDENTS.md).
 - [Punto de continuación del lanzamiento](LAUNCH-CHECKPOINT.md).
 - [Criterios de aceptación](ACCEPTANCE.md).
 

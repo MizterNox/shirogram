@@ -23,6 +23,7 @@ import type { Session } from "@supabase/supabase-js";
 import { configured, db, result, supabase } from "./lib/supabase";
 import { isReady, RULES_VERSION, type Profile } from "./lib/domain";
 import { RulesContent, RulesPage } from "./components/RulesContent";
+import { IncidentAlert } from "./components/IncidentsPanel";
 import { Avatar, ErrorBox, Loading } from "./components/ui";
 import { Feed, Explore, Activity, ProfilePage, Publish, Staff } from "./pages";
 export default function App() {
@@ -155,6 +156,7 @@ export default function App() {
         </div>
       </aside>
       <div className="main-column">
+        {profile.role === "staff" && <IncidentAlert />}
         <header className="mobile-header">
           <Link to="/" className="brand">
             shirogram 🎐
@@ -235,7 +237,9 @@ function Welcome({ setup = false }: { setup?: boolean }) {
           provider,
           options: {
             redirectTo: window.location.origin + "/auth/callback",
-            ...(provider === "google" ? { queryParams: { prompt: "select_account" } } : {}),
+            ...(provider === "google"
+              ? { queryParams: { prompt: "select_account" } }
+              : {}),
           },
         }),
       );

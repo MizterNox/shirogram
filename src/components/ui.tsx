@@ -67,6 +67,15 @@ export function ErrorBox({ error }: { error: unknown }) {
   return error ? (
     <p className="error" role="alert">
       {error instanceof Error ? error.message : String(error)}
+      {typeof error === "object" &&
+        error !== null &&
+        "incidentId" in error &&
+        typeof error.incidentId === "string" && (
+          <>
+            <br />
+            Código de incidencia: <code>{error.incidentId}</code>
+          </>
+        )}
     </p>
   ) : null;
 }

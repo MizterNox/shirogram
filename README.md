@@ -4,7 +4,7 @@ Red social IC de Shirogane Academy. React + Vite + TypeScript + Tailwind + Supab
 
 ## Estado
 
-Publicado en https://shirogram.pages.dev con Google OAuth y R2 validados desde el dominio público. La preparación de lanzamiento aún requiere las comprobaciones pendientes. Consulta [el avance por fases](docs/PHASES.md) y [la lista de aceptación](docs/ACCEPTANCE.md).
+MVP funcional publicado en https://shirogram.pages.dev. Google, Discord, R2, moderación y recorridos entre dos cuentas reales validados. La beta usa acceso Google limitado a testers y dominio de imágenes r2.dev; la apertura pública requiere los controles adicionales de lanzamiento. Consulta [el avance por fases](docs/PHASES.md), [la lista de aceptación](docs/ACCEPTANCE.md) y [las pruebas entre cuentas](docs/TWO-ACCOUNT-VALIDATION.md).
 
 ## Ejecutar
 
@@ -19,7 +19,7 @@ Comprobaciones: npm test, npm run test:database, npm run test:images, npm run bu
 
 ## Base de datos: primero SQL
 
-En un proyecto **nuevo**, ejecuta supabase/migrations/202611270001_initial.sql en SQL Editor, o aplica la migración con Supabase CLI. No ejecutar sobre un proyecto con tablas de otro producto. La migración es inicial, no un script para repetir sobre una base ya inicializada.
+En un proyecto **nuevo**, ejecuta supabase/schema.sql completo en SQL Editor, o aplica **todas** las migraciones de supabase/migrations/ en orden con Supabase CLI. No basta la migración inicial: el frontend exige normas v2 y la limpieza usa migraciones posteriores. No ejecutar el SQL consolidado sobre una base ya inicializada ni sobre tablas de otro producto.
 
 Las pruebas de base usan PostgreSQL embebido PGlite: ejecutan el SQL, los triggers y las políticas como roles diferentes. Sustituyen solamente auth.users, auth.uid y los roles del entorno Supabase. No prueban PostgREST, OAuth, Realtime ni la red de Supabase.
 
@@ -32,7 +32,7 @@ En Supabase Auth habilita Discord y Google con las credenciales de las aplicacio
 - Añade los redirects del frontend: http://localhost:5173/auth/callback, http://127.0.0.1:5173/auth/callback y https://TU_DOMINIO/auth/callback.
 - El frontend usa Supabase Auth; no crea JWT propios ni recibe secretos OAuth.
 - Cada auth.users crea un perfil base con username aleatorio y rol student. El onboarding exige identidad de personaje y aceptación versionada.
-- Las normas incluidas en src/lib/domain.ts son **provisionales**, no normas oficiales del servidor. Revísalas antes del lanzamiento. Al cambiar RULES_VERSION hay que actualizar también las funciones SQL que validan esa versión.
+- Las normas oficiales facilitadas por el propietario están íntegramente en src/content/normas.txt, visibles en /rules y durante el onboarding. src/lib/domain.ts añade información específica de SHIROGRAM. Al cambiar RULES_VERSION hay que actualizar también las funciones SQL y exigir una nueva aceptación; no actualizar perfiles automáticamente.
 
 ## Imágenes y R2
 
@@ -53,6 +53,10 @@ Al eliminar una publicación se elimina de la base inmediatamente y su objeto qu
 ## Primer miembro del staff
 
 Después de iniciar sesión y terminar el onboarding, un administrador ejecuta supabase/admin/bootstrap_staff.sql en SQL Editor sustituyendo el username. El script solo admite crear el primer staff y deja registro. Los navegadores no pueden cambiar roles. Las altas posteriores se gestionan por el administrador de base de datos; no hay editor de roles en el MVP.
+
+## Incidencias técnicas
+
+El panel staff incluye registro privado de fallos del navegador/API con usuario, pantalla, código, fechas, repeticiones, filtros, estado y nota de solución. Aviso de pendientes actualizado cada 30 segundos; retención de 30 días. No se recopilan cuerpos, credenciales ni contenido de confesiones. La captura requiere sesión/conexión y es de mejor esfuerzo. El correo se configurará después; no hay envíos activos. Consulta docs/INCIDENTS.md para alcance y validación.
 
 ## Cloudflare Pages
 

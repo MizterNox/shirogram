@@ -24,4 +24,4 @@ Cloudflare confirmó despliegue exitoso. GitHub conectado al repositorio privado
 
 ## Pendiente antes del lanzamiento
 
-Dos cuentas diferentes; fotos grandes y límites CPU/memoria; login Discord; recorrido móvil completo; lifecycle staging/ de respaldo; normas oficiales y dominio de imágenes de producción. r2.dev se mantiene como endpoint de prueba con limitación de tráfico. Primer staff y panel comprobados en STAFF-VALIDATION.md; limpieza programada comprobada en CLEANUP-VALIDATION.md.
+Fotos complejas y límites CPU/memoria; prueba de carga; lifecycle staging/ de respaldo; dominio de imágenes de producción y revisión de audiencia Google fuera de testers. r2.dev se mantiene como endpoint de prueba con limitación de tráfico. Google, Discord, dos cuentas, normas oficiales, recorridos sociales y moderación están validados; véase TWO-ACCOUNT-VALIDATION.md. Limpieza programada comprobada en CLEANUP-VALIDATION.md.
