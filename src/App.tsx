@@ -1,0 +1,380 @@
+import { useEffect, useState } from "react";
+import { Link, NavLink, Route, Routes, useNavigate } from "react-router-dom";
+import {
+  Home,
+  Compass,
+  SquarePlus,
+  Heart,
+  UserRound,
+  ShieldCheck,
+  LogOut,
+  Wind,
+  Search,
+  ArrowUpRight,
+} from "lucide-react";
+import type { Session } from "@supabase/supabase-js";
+import { configured, db, result, supabase } from "./lib/supabase";
+import { isReady, rules, type Profile } from "./lib/domain";
+import { Avatar, ErrorBox, Loading } from "./components/ui";
+import { Feed, Explore, Activity, ProfilePage, Publish, Staff } from "./pages";
+export default function App() {
+  const [session, setSession] = useState<Session | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [loading, setLoading] = useState(configured);
+  const [error, setError] = useState<unknown>();
+  async function refresh() {
+    try {
+      const id = await result(db().rpc("my_profile_id"));
+      const p = await result(
+        db().from("profiles").select("*").eq("id", id).single(),
+      );
+      setProfile(p as Profile);
+    } catch (e) {
+      setError(e);
+    } finally {
+      setLoading(false);
+    }
+  }
+  useEffect(() => {
+    if (!supabase) return;
+    let active = true;
+    supabase.auth
+      .getSession()
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) {
+          setError(error);
+          setLoading(false);
+        }
+        setSession(data.session);
+        if (!data.session) setLoading(false);
+      })
+      .catch((e) => {
+        if (active) {
+          setError(e);
+          setLoading(false);
+        }
+      });
+    const { data } = supabase.auth.onAuthStateChange((_event, s) => {
+      setSession(s);
+      if (!s) {
+        setProfile(null);
+        setLoading(false);
+      }
+    });
+    return () => {
+      active = false;
+      data.subscription.unsubscribe();
+    };
+  }, []);
+  useEffect(() => {
+    if (session) {
+      setLoading(true);
+      void refresh();
+    }
+  }, [session?.user.id]);
+  if (!configured) return <Welcome setup />;
+  if (loading) return <Loading />;
+  if (!session) return <Welcome />;
+  if (error)
+    return (
+      <main className="auth-card">
+        <ErrorBox error={error} />
+        <button
+          onClick={() => {
+            setError(undefined);
+            void refresh();
+          }}
+        >
+          Reintentar
+        </button>
+        <button className="secondary" onClick={() => db().auth.signOut()}>
+          Cerrar sesión
+        </button>
+      </main>
+    );
+  if (!isReady(profile)) return <Onboarding done={refresh} />;
+  if (!profile) return <Loading />;
+  const nav = [
+    { to: "/", label: "Inicio", icon: Home },
+    { to: "/explore", label: "Explorar", icon: Compass },
+    { to: "/publish", label: "Publicar", icon: SquarePlus },
+    { to: "/activity", label: "Actividad", icon: Heart },
+    { to: "/u/" + profile.username, label: "Perfil", icon: UserRound },
+  ];
+  return (
+    <div className="app-shell">
+      <aside className="sidebar">
+        <Link to="/" className="brand">
+          shirogram<span>SHIROGANE ACADEMY</span>
+        </Link>
+        <nav aria-label="Navegación principal">
+          {nav.map(({ to, label, icon: Icon }) => (
+            <NavLink key={to} to={to} end={to === "/"}>
+              <Icon size={23} />
+              <span>{label}</span>
+            </NavLink>
+          ))}
+          {profile.role === "staff" && (
+            <NavLink to="/staff">
+              <ShieldCheck />
+              <span>Panel staff</span>
+            </NavLink>
+          )}
+        </nav>
+        <div className="sidebar-bottom">
+          <div className="campus-note">
+            <Wind />
+            <strong>Tu historia empieza aquí.</strong>
+            <p>
+              Un momento, un recuerdo,
+              <br />
+              una vida en Shirogane.
+            </p>
+          </div>
+          <Link className="person" to={"/u/" + profile.username}>
+            <Avatar profile={profile} />
+            <span>
+              <strong>{profile.full_name}</strong>
+              <small>@{profile.username}</small>
+            </span>
+          </Link>
+          <button className="signout" onClick={() => db().auth.signOut()}>
+            <LogOut size={17} /> Cerrar sesión
+          </button>
+        </div>
+      </aside>
+      <div className="main-column">
+        <header className="mobile-header">
+          <Link to="/" className="brand">
+            shirogram 🎐
+          </Link>
+          <Link to="/explore" aria-label="Buscar">
+            <Search />
+          </Link>
+        </header>
+        <Routes>
+          <Route path="/" element={<Feed me={profile} />} />
+          <Route path="/explore" element={<Explore me={profile} />} />
+          <Route path="/publish" element={<Publish me={profile} />} />
+          <Route path="/activity" element={<Activity me={profile} />} />
+          <Route
+            path="/u/:username"
+            element={<ProfilePage me={profile} refresh={refresh} />}
+          />
+          <Route
+            path="/staff"
+            element={
+              profile.role === "staff" ? (
+                <Staff />
+              ) : (
+                <p className="error">Acceso exclusivo para staff.</p>
+              )
+            }
+          />
+          <Route path="/auth/callback" element={<RedirectHome />} />
+          <Route
+            path="*"
+            element={
+              <div className="empty">
+                Esta página no existe. <Link to="/">Volver al inicio</Link>
+              </div>
+            }
+          />
+        </Routes>
+      </div>
+      <nav className="mobile-nav" aria-label="Navegación móvil">
+        {nav.map(({ to, label, icon: Icon }) => (
+          <NavLink key={to} to={to} end={to === "/"} aria-label={label}>
+            <Icon />
+            <span>{label}</span>
+          </NavLink>
+        ))}
+        {profile.role === "staff" && (
+          <NavLink to="/staff" aria-label="Staff">
+            <ShieldCheck />
+            <span>Staff</span>
+          </NavLink>
+        )}
+      </nav>
+    </div>
+  );
+}
+function RedirectHome() {
+  const navigate = useNavigate();
+  useEffect(() => {
+    void navigate("/", { replace: true });
+  }, []);
+  return <Loading />;
+}
+function Welcome({ setup = false }: { setup?: boolean }) {
+  const [error, setError] = useState<unknown>();
+  const [busy, setBusy] = useState(false);
+  async function login(provider: "google" | "discord") {
+    setBusy(true);
+    try {
+      await result(
+        db().auth.signInWithOAuth({
+          provider,
+          options: { redirectTo: window.location.origin + "/auth/callback" },
+        }),
+      );
+    } catch (e) {
+      setError(e);
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="welcome">
+      <div className="welcome-art">
+        <span className="eyebrow">SHIROGANE ACADEMY · COMMUNITY</span>
+        <div className="wind-symbol">🎐</div>
+        <h1>
+          Los pequeños momentos.
+          <br />
+          <em>Las grandes historias.</em>
+        </h1>
+        <p>
+          El rincón de la academia donde tu personaje
+          <br />
+          comparte su mundo.
+        </p>
+        <span className="art-bottom">日々の思い出 · RECUERDOS DE CADA DÍA</span>
+      </div>
+      <main className="welcome-form">
+        <div className="brand">
+          shirogram<span>UNA VIDA EN SHIROGANE</span>
+        </div>
+        <span className="pill">Tu academia, más cerca</span>
+        <h2>
+          Bienvenido a tu
+          <br />
+          próximo recuerdo.
+        </h2>
+        <p>
+          Entra, encuentra a tu gente y comparte lo que hace especial tu día en
+          la academia.
+        </p>
+        {setup ? (
+          <div className="setup">
+            <strong>Proyecto preparado para conectar</strong>
+            <p>
+              Configura VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY en tu entorno
+              y reinicia la aplicación.
+            </p>
+            <small>
+              Los accesos sociales estarán disponibles cuando conectes Supabase.
+            </small>
+          </div>
+        ) : (
+          <>
+            <button disabled={busy} onClick={() => login("discord")}>
+              Continuar con Discord <ArrowUpRight size={17} />
+            </button>
+            <button
+              className="secondary"
+              disabled={busy}
+              onClick={() => login("google")}
+            >
+              Continuar con Google <ArrowUpRight size={17} />
+            </button>
+          </>
+        )}
+        <ErrorBox error={error} />
+        <small className="disclaimer">
+          Una comunidad de roleplay. Las publicaciones pertenecen a personajes
+          ficticios y acontecimientos IC.
+        </small>
+        <footer>
+          HECHO PARA SHIROGANE ACADEMY <Wind size={15} />
+        </footer>
+      </main>
+    </div>
+  );
+}
+function Onboarding({ done }: { done: () => Promise<void> }) {
+  const [accept, setAccept] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>();
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setBusy(true);
+    setError(undefined);
+    const f = new FormData(e.currentTarget);
+    try {
+      await result(
+        db().rpc("complete_onboarding", {
+          p_username: String(f.get("username")).toLowerCase(),
+          p_name: f.get("name"),
+          p_age: Number(f.get("age")),
+          p_course: f.get("course"),
+          p_accept: accept,
+        }),
+      );
+      await done();
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <main className="auth-card">
+      <div className="brand">shirogram 🎐</div>
+      <h1>Tu historia, tu personaje.</h1>
+      <p>Completa tu identidad en Shirogane Academy.</p>
+      <form onSubmit={submit}>
+        <label>
+          Nombre de usuario
+          <input
+            name="username"
+            pattern="[a-zA-Z0-9_]{3,24}"
+            required
+            minLength={3}
+            maxLength={24}
+          />
+        </label>
+        <label>
+          Nombre del personaje
+          <input name="name" required maxLength={60} />
+        </label>
+        <div className="form-row">
+          <label>
+            Edad del personaje
+            <input name="age" type="number" min={12} max={99} required />
+          </label>
+          <label>
+            Curso
+            <input name="course" placeholder="2-B" required maxLength={60} />
+          </label>
+        </div>
+        <div className="rules">
+          <strong>
+            Normas provisionales · pendientes de revisión del servidor
+          </strong>
+          <ul>
+            {rules.map((r) => (
+              <li key={r}>{r}</li>
+            ))}
+          </ul>
+        </div>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={accept}
+            onChange={(e) => setAccept(e.target.checked)}
+            required
+          />{" "}
+          Acepto estas normas y comprendo la distinción IC/OOC.
+        </label>
+        <ErrorBox error={error} />
+        <button disabled={!accept || busy}>
+          {busy ? "Guardando…" : "Entrar a la academia"}
+        </button>
+      </form>
+      <button className="signout" onClick={() => db().auth.signOut()}>
+        Cerrar sesión
+      </button>
+    </main>
+  );
+}
