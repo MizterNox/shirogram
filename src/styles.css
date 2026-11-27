@@ -1028,7 +1028,24 @@ form > button {
     grid-template-columns: minmax(0, 600px);
   }
   .campus-aside {
+    display: block;
+    order: -1;
+  }
+  .campus-aside .aside-profile,
+  .campus-aside .academy-note,
+  .campus-aside .aside-footer,
+  .campus-aside .feature-wind {
     display: none;
+  }
+  .campus-aside .featured {
+    padding: 20px;
+    margin: 0;
+  }
+  .campus-aside .featured h2 {
+    margin: 12px 0 6px;
+  }
+  .campus-aside .featured p {
+    margin-bottom: 0;
   }
   .brand {
     font-size: 1.8rem;
@@ -1064,6 +1081,13 @@ form > button {
   }
   .mobile-header > a:last-child {
     color: #7d8aa0;
+  }
+  .mobile-header .brand {
+    margin-right: auto;
+  }
+  .mobile-header > a[aria-label="Buscar"] {
+    color: #7d8aa0;
+    margin-right: 12px;
   }
   .mobile-nav {
     display: flex;

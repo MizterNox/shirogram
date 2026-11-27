@@ -152,6 +152,13 @@ export default function App() {
           <Link to="/explore" aria-label="Buscar">
             <Search />
           </Link>
+          <button
+            className="icon-button"
+            aria-label="Cerrar sesión"
+            onClick={() => db().auth.signOut()}
+          >
+            <LogOut size={20} />
+          </button>
         </header>
         <Routes>
           <Route path="/" element={<Feed me={profile} />} />
