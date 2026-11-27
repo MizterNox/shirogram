@@ -3,8 +3,8 @@
 | Fase | Implementación | Validación | Estado |
 |---|---|---|---|
 | 1. Base y seguridad | Proyecto Supabase shirogram en NoxCorp; SQL, RLS, triggers, autoría privada, índices | 15 pruebas PostgreSQL locales; prueba transaccional de seguridad aprobada en Supabase | Completada |
-| 2. Acceso y personaje | OAuth Discord/Google, onboarding versionado, perfiles y avatar | TypeScript y build aprobados; pantalla inicial inspeccionada | Código listo; habilitación de proveedores OAuth pendiente |
-| 3. Red social e imágenes | Feed por cursor, explorar, seguidores, likes, comentarios, reportes, Edge Function R2 desplegada | 3 pruebas de dominio y 5 de imágenes; 8 comprobaciones HTTP remotas aprobadas | Código listo; bucket y secretos R2 pendientes |
+| 2. Acceso y personaje | OAuth Discord/Google, onboarding versionado, perfiles y avatar | TypeScript y build aprobados; pantalla inicial inspeccionada | Google y onboarding reales validados; Discord habilitado, recorrido pendiente |
+| 3. Red social e imágenes | Feed por cursor, explorar, seguidores, likes, comentarios, reportes, Edge Function R2 desplegada | 3 pruebas de dominio y 5 de imágenes; 8 comprobaciones HTTP remotas aprobadas | R2 real y funciones sociales validados; pendiente probar dos cuentas distintas |
 | 4. Staff y entrega | Moderación, autor privado, verificación, destacado único, auditoría y CI | Moderación probada con roles diferentes en Supabase | Despliegue en Pages y prueba de recorrido completo pendientes |
 
 ## Recursos creados
@@ -40,3 +40,7 @@ Referencias del asesor: [tablas privadas sin políticas](https://supabase.com/do
 4. Sustituir las normas provisionales por las del servidor y elegir el primer staff después de completar su onboarding.
 
 Ningún secreto de servidor debe enviarse por chat ni subirse al repositorio. Las variables públicas del frontend se guardan localmente en .env.local, ignorado por Git.
+
+## Actualización: R2 conectado
+
+Ver [la validación real de imágenes y funciones sociales](R2-VALIDATION.md). Esta actualización reemplaza el estado inicial de OAuth y R2 descrito arriba; Pages, limpieza programada y las pruebas de lanzamiento siguen pendientes.
