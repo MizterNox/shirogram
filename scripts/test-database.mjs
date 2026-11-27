@@ -1,0 +1,266 @@
+process.on("uncaughtException", (e) => {
+  console.error(e.message);
+  process.exit(1);
+});
+import { PGlite } from "@electric-sql/pglite";
+import { readFile } from "node:fs/promises";
+import assert from "node:assert/strict";
+const db = new PGlite();
+await db.exec(
+  "create role anon; create role authenticated; create role service_role; create schema auth; create table auth.users(id uuid primary key); create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;",
+);
+await db.exec(
+  await readFile(
+    new URL("../supabase/migrations/202611270001_initial.sql", import.meta.url),
+    "utf8",
+  ),
+);
+let checks = 0;
+async function test(name, fn) {
+  await fn();
+  checks++;
+  console.log("✓", name);
+}
+const u1 = "11111111-1111-4111-8111-111111111111",
+  u2 = "22222222-2222-4222-8222-222222222222",
+  u3 = "33333333-3333-4333-8333-333333333333";
+await db.query("insert into auth.users values ($1),($2),($3)", [u1, u2, u3]);
+const ids = (
+  await db.query(
+    "select profile_id from private.profile_accounts order by user_id",
+  )
+).rows.map((r) => r.profile_id);
+const [p1, p2, p3] = ids;
+async function as(user, sql, args = []) {
+  await db.exec("set role authenticated");
+  await db.query("select set_config('request.jwt.claim.sub',$1,false)", [user]);
+  try {
+    return await db.query(sql, args);
+  } finally {
+    await db.exec("reset role");
+  }
+}
+async function denied(fn) {
+  await assert.rejects(fn);
+}
+await test("Trigger crea perfiles únicos y con privilegios mínimos", async () => {
+  const r = await db.query("select * from public.profiles");
+  assert.equal(r.rows.length, 3);
+  assert(
+    r.rows.every(
+      (p) => p.role === "student" && !p.is_verified && !p.accepted_ic_rules,
+    ),
+  );
+});
+await test("Onboarding impide usar funciones sociales", async () => {
+  assert.equal((await as(u1, "select * from public.posts")).rows.length, 0);
+  await denied(() =>
+    as(
+      u1,
+      "select public.create_post(gen_random_uuid(),'','','My daily life',false)",
+    ),
+  );
+});
+for (let i = 0; i < 3; i++)
+  await as(
+    [u1, u2, u3][i],
+    "select public.complete_onboarding($1,'Personaje',17,'2-B',true)",
+    ["persona_" + i],
+  );
+await test("No permite autoasignar rol, verificación o destacado", async () => {
+  for (const field of ["role='staff'", "is_verified=true", "is_featured=true"])
+    await denied(() =>
+      as(u1, "update public.profiles set " + field + " where id=$1", [p1]),
+    );
+});
+await test("No permite editar otro personaje", async () => {
+  assert.equal(
+    (
+      await as(
+        u1,
+        "update public.profiles set bio='intrusión' where id=$1 returning id",
+        [p2],
+      )
+    ).rows.length,
+    0,
+  );
+});
+await test("Los usuarios no pueden invocar operaciones internas de R2", () =>
+  denied(() =>
+    as(u1, "select public.media_reserve($1,10,'image/jpeg')", [p1]),
+  ));
+const m = (
+  await db.query("select public.media_reserve($1,128,'image/jpeg') as m", [p1])
+).rows[0].m;
+await db.query(
+  "select public.media_ready($1,$2,'images/random.jpg','https://images.example/random.jpg')",
+  [m.id, p1],
+);
+const post = (
+  await as(
+    u1,
+    "select public.create_post($1,'Una confesión #academia','Azotea','Anonymous thoughts',true) as id",
+    [m.id],
+  )
+).rows[0].id;
+await test("Confesión no expone autor en posts", async () => {
+  const p = (await as(u2, "select * from public.posts where id=$1", [post]))
+    .rows[0];
+  assert.equal(p.profile_id, null);
+  assert.equal(p.is_anonymous, true);
+});
+await test("Autoría y cuentas privadas inaccesibles desde API", async () => {
+  for (const t of ["post_authors", "profile_accounts", "media"])
+    await denied(() => as(u2, "select * from private." + t));
+  await denied(() => as(u2, "select public.staff_author($1)", [post]));
+});
+await test("Una imagen no puede adjuntarse dos veces", () =>
+  denied(() =>
+    as(u1, "select public.create_post($1,'','','My daily life',false)", [m.id]),
+  ));
+await test("Likes y seguimientos no permiten duplicados o suplantación", async () => {
+  await as(
+    u2,
+    "insert into public.post_likes(post_id,profile_id) values($1,$2)",
+    [post, p2],
+  );
+  await denied(() =>
+    as(u2, "insert into public.post_likes(post_id,profile_id) values($1,$2)", [
+      post,
+      p2,
+    ]),
+  );
+  await denied(() =>
+    as(u2, "insert into public.post_likes(post_id,profile_id) values($1,$2)", [
+      post,
+      p1,
+    ]),
+  );
+  await denied(() =>
+    as(u2, "insert into public.follows values($1,$1,now())", [p2]),
+  );
+  await as(
+    u2,
+    "insert into public.follows(follower_id,following_id) values($1,$2)",
+    [p2, p1],
+  );
+});
+await test("Reportes privados y estado no controlable por el usuario", async () => {
+  await as(
+    u2,
+    "insert into public.reports(reporter_id,post_id,reason) values($1,$2,'Fuera de personaje')",
+    [p2, post],
+  );
+  assert.equal((await as(u2, "select * from public.reports")).rows.length, 0);
+  await denied(() =>
+    as(
+      u2,
+      "insert into public.reports(reporter_id,post_id,reason,status) values($1,$2,'Motivo válido','resolved')",
+      [p2, post],
+    ),
+  );
+});
+await db.query("update public.profiles set role='staff' where id=$1", [p3]);
+await test("Staff puede consultar autor y reportes", async () => {
+  assert.equal(
+    (await as(u3, "select public.staff_author($1) as id", [post])).rows[0].id,
+    p1,
+  );
+  assert.equal((await as(u3, "select * from public.reports")).rows.length, 1);
+});
+await test("Destacado único y moderación registrada", async () => {
+  await as(u3, "select public.moderate('feature',$1,true)", [p1]);
+  await as(u3, "select public.moderate('feature',$1,true)", [p2]);
+  assert.equal(
+    (await db.query("select id from public.profiles where is_featured")).rows[0]
+      .id,
+    p2,
+  );
+  await denied(() => as(u1, "select public.moderate('verify',$1,true)", [p1]));
+  await as(u3, "select public.moderate('delete_post',$1,false)", [post]);
+  assert.equal((await db.query("select * from public.posts")).rows.length, 0);
+  assert.equal(
+    (await db.query("select status from private.media where id=$1", [m.id]))
+      .rows[0].status,
+    "deleting",
+  );
+  assert.equal(
+    (await as(u3, "select * from public.moderation_log")).rows.length,
+    3,
+  );
+});
+await test("Avatar: rechaza imágenes ajenas, consume una vez y limpia anterior", async () => {
+  const m1 = (
+    await db.query("select public.media_reserve($1,128,'image/jpeg') as m", [
+      p1,
+    ])
+  ).rows[0].m;
+  await db.query(
+    "select public.media_ready($1,$2,'images/avatar1.jpg','https://images.example/avatar1.jpg')",
+    [m1.id, p1],
+  );
+  await denied(() => as(u2, "select public.set_avatar($1)", [m1.id]));
+  await as(u1, "select public.set_avatar($1)", [m1.id]);
+  await denied(() => as(u1, "select public.set_avatar($1)", [m1.id]));
+  const m2 = (
+    await db.query("select public.media_reserve($1,128,'image/jpeg') as m", [
+      p1,
+    ])
+  ).rows[0].m;
+  await db.query(
+    "select public.media_ready($1,$2,'images/avatar2.jpg','https://images.example/avatar2.jpg')",
+    [m2.id, p1],
+  );
+  await as(u1, "select public.set_avatar($1)", [m2.id]);
+  assert.equal(
+    (await db.query("select status from private.media where id=$1", [m1.id]))
+      .rows[0].status,
+    "deleting",
+  );
+  assert.equal(
+    (await as(u1, "select avatar_url from public.profiles where id=$1", [p1]))
+      .rows[0].avatar_url,
+    "https://images.example/avatar2.jpg",
+  );
+});
+await test("La limpieza reserva objetos y bloquea su publicación posterior", async () => {
+  const m = (
+    await db.query("select public.media_reserve($1,128,'image/png') as m", [p1])
+  ).rows[0].m;
+  await db.query(
+    "select public.media_ready($1,$2,'images/old.jpg','https://images.example/old.jpg')",
+    [m.id, p1],
+  );
+  await db.query(
+    "update private.media set created_at=now()-interval '25 hours' where id=$1",
+    [m.id],
+  );
+  const rows = (await db.query("select public.media_cleanup_list() as rows"))
+    .rows[0].rows;
+  assert(rows.some((r) => r.id === m.id && r.status === "deleting"));
+  await denied(() =>
+    as(u1, "select public.create_post($1,'','','My daily life',false)", [m.id]),
+  );
+  await db.query("select public.media_cleanup_done($1)", [m.id]);
+  assert.equal(
+    (await db.query("select * from private.media where id=$1", [m.id])).rows
+      .length,
+    0,
+  );
+});
+await test("No acepta roles falsificados ni inserción directa de publicaciones", async () => {
+  await as(u1, "select set_config('request.jwt.claim.role','staff',false)");
+  assert.equal(
+    (await as(u1, "select public.is_staff() as yes")).rows[0].yes,
+    false,
+  );
+  await denied(() =>
+    as(
+      u1,
+      "insert into public.posts(profile_id,image_url,category) values($1,'https://evil.example/a','My daily life')",
+      [p1],
+    ),
+  );
+});
+console.log(checks + " pruebas de seguridad y comportamiento aprobadas");
+await db.close();

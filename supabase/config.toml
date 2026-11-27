@@ -1,0 +1,4 @@
+project_id = "shirogram"
+[functions.media]
+verify_jwt = false
+# La función valida getUser() en cada petición. cleanup usa CLEANUP_SECRET.
