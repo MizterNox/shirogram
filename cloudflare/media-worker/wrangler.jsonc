@@ -1,0 +1,10 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "shirogram-media",
+  "main": "index.ts",
+  "compatibility_date": "2026-11-28",
+  "account_id": "1ef6af2ea42e04515bdb4b4eca493c12",
+  "workers_dev": true,
+  "r2_buckets": [{ "binding": "MEDIA_BUCKET", "bucket_name": "shirogram" }],
+  "observability": { "enabled": true },
+}

@@ -10,6 +10,8 @@
     "test:database": "node scripts/test-database.mjs",
     "test:images": "node --experimental-strip-types --test scripts/test-images.mjs",
     "benchmark:images": "node --experimental-strip-types scripts/benchmark-images.mjs",
+    "test:media-worker": "node --experimental-strip-types --test scripts/test-media-worker.mjs",
+    "check:media-worker": "tsc -p cloudflare/media-worker/tsconfig.json",
     "preview": "vite preview --host 127.0.0.1 --configLoader runner",
     "format": "prettier --write src scripts supabase/functions vite.config.ts",
     "check:hosted": "node scripts/check-hosted.mjs",
@@ -33,6 +35,7 @@
     "prettier": "^3.10.1",
     "tailwindcss": "^4.0.0",
     "typescript": "~5.9.0",
-    "vite": "^7.0.0"
+    "vite": "^7.0.0",
+    "wrangler": "4.169.0"
   }
 }

@@ -16,6 +16,9 @@ jobs:
       - run: npm run test:config
       - run: npm run test:images
       - run: npm run test:database
+      - run: npm run test:media-worker
+      - run: npm run check:media-worker
+      - run: node scripts/media-worker-cli.mjs deploy --dry-run --outdir ../../work/media-worker-bundle --config cloudflare/media-worker/wrangler.jsonc
       - run: npm run build
         env:
           VITE_SUPABASE_URL: https://hfizymxlkyanxuhezpta.supabase.co

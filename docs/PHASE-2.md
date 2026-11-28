@@ -24,9 +24,27 @@ La publicación temporal «QA Fase 2.1 imagen compleja 20261128» se retiró con
 
 Referencia de límites de Edge consultada: https://supabase.com/docs/guides/functions/limits. Siguen pendientes mediciones representativas de consumo en el entorno hospedado y bajo concurrencia.
 
+## 2.2 · Entrega de imágenes — preparado; despliegue pendiente
+
+28 de noviembre de 2026. Se compararon R2, Cloudinary e ImageKit. El propietario indicó continuar después de recomendar mantener R2, ya integrado. No hay dominio propio. Se preparó un Worker `shirogram-media` con binding al bucket existente `shirogram`, disponible mediante workers.dev cuando se despliegue.
+
+- Solo permite GET/HEAD/OPTIONS sobre `images/<uuid>.jpg`; bloquea staging, listado y métodos de escritura.
+- Entrega el cuerpo como stream, fuerza JPEG/nosniff, permite CORS público y limita la caché del navegador a cinco minutos. Soporta ETag/304.
+- No modifica la carga firmada ni la verificación de imágenes en Edge. No cambia por sí mismo las URLs de publicaciones anteriores.
+- Cinco pruebas locales del handler y comprobación TypeScript aprobadas. Se añadió la validación y un deploy --dry-run a CI.
+- Wrangler fijado en 4.169.0. El helper `scripts/media-worker-cli.mjs` conserva los logs en work/wrangler-logs, sin mover credenciales.
+
+El empaquetado local con Wrangler queda impedido por el aislamiento de archivos de Windows: esbuild intenta inspeccionar directorios superiores y recibe acceso denegado. No se amplió el acceso a todo el disco para resolverlo. El empaquetado se valida también en CI Linux. La sesión Cloudflare de la CLI está caducada y necesita renovación antes del despliegue real. No se ha desplegado el Worker ni cambiado R2_PUBLIC_URL, datos de usuarios o URLs existentes.
+
+**Límites:** workers.dev permite continuar sin comprar dominio, pero Cloudflare recomienda un dominio propio para producción. Workers Free tiene una cuota separada de 100.000 peticiones diarias por cuenta; no equivale a las operaciones gratuitas mensuales de R2. Esta alternativa sirve para beta con tráfico acotado y no cierra todavía la preparación de lanzamiento público. La ruta pública anterior r2.dev sigue activa hasta validar y planificar la transición.
+
+Continuación: renovar sesión mediante `node scripts/media-worker-cli.mjs login`, verificar cuenta, desplegar con `node scripts/media-worker-cli.mjs deploy --config cloudflare/media-worker/wrangler.jsonc`, probar un JPEG existente, HEAD/304, ausencia, staging y rechazo de escritura. Solo entonces configurar la nueva URL pública de las futuras subidas y planificar la compatibilidad de las imágenes antiguas.
+
+Fuentes consultadas: https://developers.cloudflare.com/workers/configuration/routing/workers-dev/ ; https://developers.cloudflare.com/workers/platform/limits/ ; https://developers.cloudflare.com/r2/pricing/ ; https://cloudinary.com/documentation/developer_onboarding_faq_credits ; https://imagekit.io/plans/.
+
 ## Siguientes bloques
 
-1. **2.2 · Entrega de imágenes:** el propietario confirmó que por ahora solo tiene shirogram.pages.dev. No hay dominio propio para conectar a R2. Revisar una alternativa apta para producción sin comprar dominio, con sus límites; no activar costes ni cambiar URLs de imágenes existentes sin validación.
+1. **2.2 · Entrega de imágenes:** terminar el despliegue y validación del Worker descrito arriba. No activar planes de pago ni cambiar URLs antes de validarlo.
 2. **2.3 · Acceso público:** revisar audiencia Google y configuración de OAuth. Mantener testers hasta realizar el cambio de apertura correspondiente.
 3. **2.4 · Carga y casos negativos:** prueba acotada y autorizada, concurrencia, firma vencida, objeto ajeno y lifecycle de respaldo. No lanzar carga masiva sobre el proyecto compartido.
 4. **2.5 · Correo de incidencias:** proveedor, remitente verificado, destinatario y frecuencia. El panel funciona; el envío sigue sin configurar.
