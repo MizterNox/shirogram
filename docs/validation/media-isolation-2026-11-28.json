@@ -1,0 +1,54 @@
+{
+  "date": "2026-11-28",
+  "ownership": {
+    "owner": "mizternox",
+    "otherProfile": "qa_shirogram_2",
+    "technicalMediaId": "c6bc0436-e6e1-4c02-bc44-bb28ebb8fa31",
+    "initialPutStatus": 200,
+    "foreignFinalizeStatus": 403,
+    "foreignFinalizeMessage": "Imagen no autorizada",
+    "passed": true
+  },
+  "expiry": {
+    "technicalMediaId": "8a99c748-aa05-42fc-aa57-50cf80e1c2c2",
+    "initialPutStatus": 200,
+    "signedLifetimeSeconds": 300,
+    "safetyMarginSeconds": 5,
+    "expiredPutStatus": 403,
+    "r2ResponseIdentifiesExpiry": true,
+    "verificationTransport": "same-machine server; expired URL only; no Supabase credentials",
+    "passed": true
+  },
+  "authenticatedReads": {
+    "profile": "qa_shirogram_2",
+    "samples": 6,
+    "concurrency": 2,
+    "queryFields": ["id", "created_at"],
+    "queryLimit": 10,
+    "rowsReadTotal": 24,
+    "minMs": 287,
+    "medianMs": 510,
+    "maxMs": 848,
+    "passed": true,
+    "capacityEstimate": false
+  },
+  "lifecycle": {
+    "bucket": "shirogram",
+    "ruleId": "shirogram-staging-expire-2d",
+    "prefix": "staging/",
+    "expireDays": 2,
+    "enabledVerified": true,
+    "existingMultipartRulePreserved": true,
+    "providerExpiryExecutionObserved": false
+  },
+  "cleanup": {
+    "requestId": 27,
+    "status": 200,
+    "removed": 2,
+    "qaMediaRemaining": 0,
+    "attachedMediaPreserved": 6,
+    "realPostsPreserved": 4,
+    "localServerStopped": true
+  },
+  "credentialsOrSignedUrlsStored": false
+}

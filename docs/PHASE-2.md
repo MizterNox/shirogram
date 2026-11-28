@@ -92,13 +92,31 @@ Lecturas de imagen: 383.988 bytes transferidos; mínimo 146 ms, mediana 174 ms, 
 
 **Alcance de la evidencia:** tiempos de red del cliente desde una ubicación y solo doce muestras, sin perfil de carga sostenida ni mezcla de acciones sociales. La imagen se sirvió por Worker/R2; los rechazos de API no miden el rendimiento de consultas autenticadas de la base de datos. No se deduce un número de usuarios simultáneos, capacidad máxima ni garantía de disponibilidad.
 
-Pendientes del bloque 2.4: firma R2 genuina vencida, finalización autenticada de un medio ajeno, revisión de lifecycle staging como respaldo y prueba acotada de consultas sociales con sesiones de prueba. No se simulará una firma inválida como evidencia de caducidad ni se extraerán tokens del navegador para generar tráfico. Usar medios técnicos aislados y conservar el contenido real del propietario y de la cuenta nueva fuera de testers.
+Los controles restantes se resolvieron en 2.4.b, descrito a continuación. La muestra sigue sin permitir una estimación de capacidad de usuarios.
+
+## 2.4.b · Caducidad, propiedad y respaldo — aprobado para el alcance acotado
+
+28 de noviembre de 2026. Se preparó una herramienta local en scripts/media-qa y un servidor limitado a loopback. Compilación separada en work/media-qa-build; no forma parte del build normal ni de las rutas de Pages. Se utilizaron sesiones OAuth normales de mizternox y qa_shirogram_2 en orígenes locales distintos. No se extrajeron tokens del navegador ni se crearon credenciales administrativas.
+
+**Propiedad:** mizternox reservó y subió un JPEG sintético de 16 × 16, 336 bytes, con PUT HTTP 200. Desde la sesión independiente del estudiante, finalize sobre ese UUID técnico devolvió HTTP 403 / Imagen no autorizada. La fila siguió pending y no se adjuntó a publicaciones o avatares.
+
+**Caducidad genuina:** la primera comprobación desde el navegador no pudo leer la respuesta y se registró como inconclusa, no como aprobada. Se ajustó exclusivamente el diagnóstico local. Una segunda URL generada por la Edge, con vigencia de 300 segundos, permitió PUT HTTP 200. Tras esperar esos 300 segundos más cinco de margen, el PUT del mismo JPEG recibió HTTP 403 y el cuerpo de R2 identificó la caducidad. La URL no se alteró ni se sustituyó por una firma inventada.
+
+Para leer ese rechazo sin depender de CORS, el servidor del mismo equipo acepta exclusivamente URLs de staging ya vencidas, del bucket y host exactos, con vigencia de 300 segundos y antigüedad acotada. Rechaza otros destinos, imágenes finales, URLs vigentes, origen ajeno y redirecciones; limita las comprobaciones a dos por proceso. Usa la URL vencida solo en memoria y devuelve únicamente HTTP/indicador de caducidad. No recibe tokens de Supabase ni registra peticiones. Prueba unitaria de los límites aprobada y tres rechazos HTTP del endpoint local comprobados sin reenviar solicitudes a R2.
+
+**Consultas autenticadas:** se aprovechó la espera para seis lecturas de metadatos de posts con sesión estudiante (id/created_at, orden por fecha, limit 10), máximo dos simultáneas, sin reintentos. Las seis pasaron; 24 filas acumuladas, mínimo 287 ms, mediana 510 ms, máximo 848 ms. Solo se guardan cantidades y tiempos. No es el feed completo con relaciones, ni carga sostenida, ni una estimación de usuarios simultáneos.
+
+**Lifecycle de respaldo:** solo existía la regla predeterminada de abortar multipart incompletos a siete días. Se añadió y se volvió a listar shirogram-staging-expire-2d: habilitada, prefijo staging/, expiración a dos días. Se conserva la regla anterior. No aplica a images/. Complementa la limpieza horaria de subidas abandonadas de más de 24 horas; no la reemplaza. No había filas pendientes/ready de más de 48 horas al configurarla. La configuración está verificada, pero no se observó el ciclo real de expiración del proveedor ni se envejecieron objetos reales para probarlo; R2 la ejecuta de forma asíncrona. Referencia: https://developers.cloudflare.com/r2/buckets/object-lifecycles/.
+
+**Retirada técnica:** se comprobaron ambos UUID, propietario, tamaño, estado pending y ausencia de uso en post/avatar antes de marcarlos deleting. No había otros candidatos de limpieza. Petición pg_net 27: HTTP 200, removed=2; cero filas técnicas restantes. Se conservaron seis medios attached y cuatro publicaciones reales, incluida la cuenta nueva fuera de testers. No se crearon publicaciones durante este bloque. Pestañas técnicas cerradas y servidor local detenido.
+
+Evidencia estructurada: validation/media-isolation-2026-11-28.json. Manual de ejecución: scripts/media-qa/README.md. CI compila la herramienta y comprueba el validador sin ejecutar pruebas remotas ni abrir un servidor. Durante el login de QA, la pantalla de Google mostró los enlaces correctos de privacidad y condiciones de Pages; esto confirma su presencia en ese recorrido, sin inferir verificación de marca u otros cambios del cliente.
 
 ## Siguientes bloques
 
 1. **2.2 · Entrega de imágenes:** bloque de beta validado. Para apertura pública quedan dominio/ruta definitiva y transición de URLs antiguas; no confundirlo con una garantía de capacidad o disponibilidad.
 2. **2.3 · Acceso público:** recorrido funcional aprobado por el propietario con cuenta fuera de testers y publicación real. Audiencia externa En producción según confirmación del propietario. Revisar posteriormente persistencia de enlaces de marca/configuración; no confundir publicación con verificación de marca.
-3. **2.4 · Carga y casos negativos:** 2.4.a aprobado con seis comprobaciones y doce lecturas a concurrencia dos. Continúan pendientes las pruebas autenticadas/firma vencida y lifecycle descritas arriba. No lanzar carga masiva sobre el proyecto compartido.
+3. **2.4 · Carga y casos negativos:** controles acotados 2.4.a/b aprobados: acceso, doce GET, seis consultas autenticadas, propiedad, caducidad real y configuración de lifecycle. No equivalen a dimensionamiento de capacidad ni a prueba sostenida de carga.
 4. **2.5 · Correo de incidencias:** proveedor, remitente verificado, destinatario y frecuencia. El panel funciona; el envío sigue sin configurar.
 
 Cada bloque debe cerrarse con evidencia y respaldo en GitHub. No repetir comprobaciones aprobadas sin cambios o motivos concretos.

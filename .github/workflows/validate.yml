@@ -18,6 +18,8 @@ jobs:
       - run: npm run test:database
       - run: npm run test:media-worker
       - run: npm run check:media-worker
+      - run: node --test scripts/media-qa/expiry-url.test.mjs
+      - run: node node_modules/vite/bin/vite.js build --config scripts/media-qa/vite.config.mjs --configLoader runner
       - run: node scripts/media-worker-cli.mjs deploy --dry-run --outdir ../../work/media-worker-bundle --config cloudflare/media-worker/wrangler.jsonc
       - run: npm run build
         env:

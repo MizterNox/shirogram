@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>SHIROGRAM · Diagnóstico local de medios</title>
+    <style>
+      body {
+        font: 16px/1.6 system-ui;
+        background: #f8fafc;
+        color: #1e3a8a;
+        margin: 32px auto;
+        padding: 0 24px;
+        max-width: 760px;
+      }
+      button,
+      input {
+        font: inherit;
+        padding: 10px;
+        margin: 8px 0;
+      }
+      button {
+        display: block;
+      }
+      input {
+        width: 90%;
+      }
+      section {
+        background: white;
+        border: 1px solid #bae6fd;
+        border-radius: 12px;
+        padding: 20px;
+        margin: 20px 0;
+      }
+      output {
+        display: block;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      small {
+        color: #475569;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Diagnóstico local de medios 🎐</h1>
+    <p>Solo para pruebas técnicas. No crea publicaciones ni cambia perfiles.</p>
+    <p id="identity">Comprobando sesión…</p>
+    <button id="login">Entrar con Google</button
+    ><button id="logout">Cerrar sesión local</button>
+    <section>
+      <h2>1. URL firmada genuina</h2>
+      <p>
+        Reserva y sube un JPEG sintético de 16 × 16. Conserva la URL solo en
+        memoria para comprobarla tras su caducidad.
+      </p>
+      <button id="reserve" disabled>Reservar y subir medio técnico</button
+      ><button id="expiry" disabled>Comprobar caducidad</button
+      ><output id="owner-result"></output>
+    </section>
+    <section>
+      <h2>2. Medio de otro personaje</h2>
+      <p>
+        En una sesión de otro origen local, introduce únicamente el ID técnico
+        de la primera prueba.
+      </p>
+      <label for="foreign-id">ID del medio técnico ajeno</label
+      ><input
+        id="foreign-id"
+        autocomplete="off"
+        placeholder="UUID técnico"
+      /><button id="foreign" disabled>
+        Comprobar rechazo de finalización ajena</button
+      ><output id="foreign-result"></output>
+    </section>
+    <small
+      >Las credenciales de sesión y las URLs firmadas nunca se muestran ni se
+      exportan. La imagen técnica se retirará tras las comprobaciones.</small
+    >
+    <section>
+      <h2>3. Lecturas autenticadas acotadas</h2>
+      <p>
+        Seis consultas de metadatos, máximo dos simultáneas. Solo se muestran
+        tiempos y cantidades.
+      </p>
+      <button id="reads" disabled>Comprobar seis lecturas autenticadas</button>
+      <output id="reads-result"></output>
+    </section>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
