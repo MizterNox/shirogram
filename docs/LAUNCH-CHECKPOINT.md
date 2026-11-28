@@ -6,7 +6,7 @@ Bloques 2.1 y 2.2 validados para beta: benchmark cercano al límite y Worker de 
 
 ## Bloque móvil: 27 de noviembre de 2026
 
-Actualización 2.3: Google sigue en Prueba con dos testers; Publicar app deshabilitado por configuración de marca pendiente. Callback Supabase correcto y exacto; origen Pages ausente del cliente Google. Petición efectiva Google email/profile solamente. Se prepararon /privacy y /terms, con contacto público expresamente autorizado por el propietario, compilación y ocho pruebas aprobadas y recorrido sin sesión a 390 × 844. Pendiente confirmar Pages y completar marca/scopes básicos; la apertura a no testers requiere confirmación concreta antes de pulsar Publicar app. Véase PHASE-2.md.
+Actualización 2.3: Google sigue en Prueba con dos testers; Publicar app deshabilitado por configuración de marca pendiente. Callback Supabase correcto y exacto; origen Pages ausente del cliente Google. Petición efectiva Google email/profile solamente. /privacy y /terms publicadas y comprobadas, contacto público expresamente autorizado, compilación y ocho pruebas aprobadas y recorrido sin sesión a 390 × 844. Commit 0c058a5: CI y Pages aprobados. Formulario Google preparado con tres URLs y dominio Pages, sin guardar. Pendiente confirmación concreta para aplicar marca/scopes básicos/origen Pages y abrir audiencia a no testers; no se pulsó Publicar app. Véase PHASE-2.md.
 
 - Recorridos en Pages a 390 × 844: Inicio, búsqueda de personajes, Publicar, Actividad, Perfil, edición/cancelación y acceso al panel staff.
 - Se corrigió la tarjeta de estudiante destacado, que se ocultaba por debajo de 1150 px: ahora aparece encima del feed en pantallas pequeñas.
