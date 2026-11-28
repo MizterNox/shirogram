@@ -1,0 +1,52 @@
+{
+  "startedAt": "2026-11-28T16:37:43.176Z",
+  "requests": 18,
+  "checks": [
+    {
+      "name": "finalize without session",
+      "status": 401,
+      "passed": true
+    },
+    {
+      "name": "cleanup without authorization",
+      "status": 401,
+      "passed": true
+    },
+    {
+      "name": "cleanup with fabricated ticket",
+      "status": 401,
+      "passed": true
+    },
+    {
+      "name": "foreign origin",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "name": "private confession author without session",
+      "status": 401,
+      "passed": true
+    },
+    {
+      "name": "Pages CORS preflight",
+      "status": 204,
+      "passed": true
+    }
+  ],
+  "images": {
+    "samples": 12,
+    "concurrency": 2,
+    "downloadedBytes": 383988,
+    "maxTotalBytes": 2097152,
+    "timingsMs": {
+      "min": 146,
+      "median": 174,
+      "p95": 527,
+      "max": 527,
+      "totalIncludingPauses": 3955
+    }
+  },
+  "limitation": "Client network timings from one location; not a load test or user-capacity estimate.",
+  "passed": true,
+  "finishedAt": "2026-11-28T16:37:50.259Z"
+}

@@ -6,6 +6,8 @@ Bloques 2.1 y 2.2 validados para beta: benchmark cercano al límite y Worker de 
 
 ## Bloque móvil: 27 de noviembre de 2026
 
+Último bloque del 28 de noviembre: 2.4.a aprobado. Pasada única de 18 solicitudes: seis controles de acceso/CORS y doce lecturas JPEG, máximo dos concurrentes. Sin errores inesperados, mediana de lectura 174 ms y máximo 527 ms; 383.988 bytes de imágenes transferidos. Script check-public-beta.mjs requiere --run y tiene límites fijos. Evidencia en docs/validation/public-beta-2026-11-28.json. No se creó ni retiró contenido real. No representa una prueba de capacidad de usuarios ni de consultas sociales autenticadas. Seguir con firma vencida genuina, medio ajeno autenticado y revisión de lifecycle; consultar PHASE-2.md.
+
 Actualización 2.3: el propietario publicó Google OAuth personalmente, confirmó «Usuarios externos / En producción» y probó con éxito una cuenta fuera de testers, incluida una publicación real. Recorrido funcional aprobado con evidencia reportada por el propietario, no observado directamente por el agente. Conservar esa cuenta y su publicación. /privacy y /terms publicadas, contacto expresamente autorizado, compilación y ocho pruebas aprobadas y recorrido sin sesión a 390 × 844; CI y Pages del commit 0c058a5 aprobados. Queda revisar si los enlaces de marca/dominio y origen Pages se guardaron; no inferirlo del estado En producción ni afirmar verificación de marca. Siguiente bloque: 2.4, casos negativos y carga acotada. Véase PHASE-2.md.
 
 - Recorridos en Pages a 390 × 844: Inicio, búsqueda de personajes, Publicar, Actividad, Perfil, edición/cancelación y acceso al panel staff.

@@ -74,11 +74,31 @@ La publicación de audiencia no equivale a una verificación de marca por Google
 
 Referencias: https://supabase.com/docs/guides/auth/social-sign-in/auth-google ; https://supabase.com/docs/guides/auth/redirect-urls . El primer documento recomienda openid, userinfo.email y userinfo.profile como scopes básicos de la configuración de Google; la verificación de marca es un proceso separado.
 
+## 2.4.a · Rechazos públicos y concurrencia pequeña — aprobado
+
+28 de noviembre de 2026. Se ejecutó una única pasada de `node scripts/check-public-beta.mjs --run` sobre la beta publicada. El script fija seis comprobaciones de acceso y doce GET de una imagen existente, con máximo dos solicitudes simultáneas, pausas de 500 ms entre rondas y presupuesto total de imágenes de 2 MiB. Se detiene al fallar, no reintenta ni aumenta la concurrencia y no crea cuentas, publicaciones ni imágenes. Sin --run solo imprime instrucciones. No forma parte de pruebas remotas automáticas de CI.
+
+| Comprobación | Resultado |
+|---|---|
+| Finalizar imagen sin sesión | HTTP 401 |
+| Limpieza sin autorización | HTTP 401 |
+| Limpieza con ticket inventado | HTTP 401 |
+| Reserva con Origin ajeno | HTTP 403 |
+| Consultar autor de confesión sin sesión | HTTP 401 |
+| Preflight desde shirogram.pages.dev | HTTP 204, origen permitido exacto |
+| GET del JPEG existente, 2 concurrentes | 12/12 HTTP 200, JPEG comprobado |
+
+Lecturas de imagen: 383.988 bytes transferidos; mínimo 146 ms, mediana 174 ms, percentil muestral 95 y máximo 527 ms. Ventana de las rondas con pausas: 3.955 ms. Total de peticiones de la pasada: 18. Evidencia estructurada: validation/public-beta-2026-11-28.json. Solo se guardan metadatos técnicos; no se registran cuerpos de error, credenciales, URLs firmadas ni contenido de usuarios.
+
+**Alcance de la evidencia:** tiempos de red del cliente desde una ubicación y solo doce muestras, sin perfil de carga sostenida ni mezcla de acciones sociales. La imagen se sirvió por Worker/R2; los rechazos de API no miden el rendimiento de consultas autenticadas de la base de datos. No se deduce un número de usuarios simultáneos, capacidad máxima ni garantía de disponibilidad.
+
+Pendientes del bloque 2.4: firma R2 genuina vencida, finalización autenticada de un medio ajeno, revisión de lifecycle staging como respaldo y prueba acotada de consultas sociales con sesiones de prueba. No se simulará una firma inválida como evidencia de caducidad ni se extraerán tokens del navegador para generar tráfico. Usar medios técnicos aislados y conservar el contenido real del propietario y de la cuenta nueva fuera de testers.
+
 ## Siguientes bloques
 
 1. **2.2 · Entrega de imágenes:** bloque de beta validado. Para apertura pública quedan dominio/ruta definitiva y transición de URLs antiguas; no confundirlo con una garantía de capacidad o disponibilidad.
 2. **2.3 · Acceso público:** recorrido funcional aprobado por el propietario con cuenta fuera de testers y publicación real. Audiencia externa En producción según confirmación del propietario. Revisar posteriormente persistencia de enlaces de marca/configuración; no confundir publicación con verificación de marca.
-3. **2.4 · Carga y casos negativos:** prueba acotada y autorizada, concurrencia, firma vencida, objeto ajeno y lifecycle de respaldo. No lanzar carga masiva sobre el proyecto compartido.
+3. **2.4 · Carga y casos negativos:** 2.4.a aprobado con seis comprobaciones y doce lecturas a concurrencia dos. Continúan pendientes las pruebas autenticadas/firma vencida y lifecycle descritas arriba. No lanzar carga masiva sobre el proyecto compartido.
 4. **2.5 · Correo de incidencias:** proveedor, remitente verificado, destinatario y frecuencia. El panel funciona; el envío sigue sin configurar.
 
 Cada bloque debe cerrarse con evidencia y respaldo en GitHub. No repetir comprobaciones aprobadas sin cambios o motivos concretos.
