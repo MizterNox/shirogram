@@ -2,7 +2,7 @@
 
 ## Continuación del 28 de noviembre · Fase 2
 
-Bloque 2.1 completado: benchmark reproducible e imagen compleja cercana al límite probada en Pages/Edge/R2. Publicación y medio técnicos retirados. Bloque 2.2: Worker de lectura preparado con cinco pruebas y TypeScript aprobados; pendiente despliegue y validación hospedada. La sesión Cloudflare de CLI caducó. El empaquetado local de Wrangler tropieza con el aislamiento de archivos de Windows; se añadió dry-run a CI Linux. El propietario eligió continuar con R2 tras comparar alternativas gratuitas. No se cambiaron URLs ni secretos de Supabase. Véase PHASE-2.md para retomar sin repetir pruebas.
+Bloques 2.1 y 2.2 validados para beta: benchmark cercano al límite y Worker de lectura desplegado en https://shirogram-media.jaredvalerio2006.workers.dev. El propietario renovó OAuth de Wrangler. Empaquetado aprobado en CI Linux; despliegue realizado mediante API oficial debido al aislamiento local de esbuild. R2_PUBLIC_URL actualizado en Supabase; subida real nueva confirmada desde Pages con URL Worker. JPEG existente idéntico, HEAD/304, rutas privadas y métodos de escritura comprobados. Datos técnicos retirados, limpieza HTTP 200 removed=1 y JPEG técnico HTTP 404. Tres publicaciones reales conservadas. Las URLs antiguas r2.dev siguen activas y no se reescribieron. Siguiente bloque: 2.3, acceso público OAuth; consultar PHASE-2.md para evitar repetir pruebas. workers.dev mantiene límites de beta y no sustituye una ruta definitiva para producción.
 
 ## Bloque móvil: 27 de noviembre de 2026
 
