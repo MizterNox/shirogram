@@ -2,6 +2,8 @@
 
 Sitio publicado: https://shirogram.pages.dev
 
+Fase 2 iniciada por bloques: [plan y evidencia](PHASE-2.md). Bloque 2.1: imagen compleja de 12 MP y 7,62 MB procesada localmente y publicada correctamente por Edge/R2; archivos técnicos retirados. Los recursos medidos localmente no representan el consumo hospedado.
+
 El alcance funcional del MVP de la Fase 1 está implementado y los recorridos principales se validaron con dos cuentas reales. Estado: beta controlada; todavía no es una declaración de preparación para apertura pública o carga elevada.
 
 | Fase | Resultado | Validación |

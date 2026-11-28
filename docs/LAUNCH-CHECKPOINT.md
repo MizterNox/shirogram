@@ -1,5 +1,9 @@
 # Punto de continuación de la Fase 1
 
+## Continuación del 28 de noviembre · Fase 2
+
+Bloque 2.1 completado: benchmark reproducible e imagen compleja cercana al límite probada en Pages/Edge/R2. Véase PHASE-2.md. Publicación y medio técnicos retirados. El propietario aclaró que solo tiene https://shirogram.pages.dev/; todavía no hay dominio propio. Siguiente bloque: evaluar entrega de imágenes para producción sin comprar dominio, antes de pasar a apertura OAuth y carga.
+
 ## Bloque móvil: 27 de noviembre de 2026
 
 - Recorridos en Pages a 390 × 844: Inicio, búsqueda de personajes, Publicar, Actividad, Perfil, edición/cancelación y acceso al panel staff.
