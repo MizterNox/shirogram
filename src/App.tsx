@@ -23,6 +23,10 @@ import type { Session } from "@supabase/supabase-js";
 import { configured, db, result, supabase } from "./lib/supabase";
 import { isReady, RULES_VERSION, type Profile } from "./lib/domain";
 import { RulesContent, RulesPage } from "./components/RulesContent";
+import {
+  ServiceInformation,
+  ServiceLinks,
+} from "./components/ServiceInformation";
 import { IncidentAlert } from "./components/IncidentsPanel";
 import { Avatar, ErrorBox, Loading } from "./components/ui";
 import { Feed, Explore, Activity, ProfilePage, Publish, Staff } from "./pages";
@@ -84,6 +88,10 @@ export default function App() {
     }
   }, [session?.user.id]);
   if (location.pathname === "/rules") return <RulesPage />;
+  if (location.pathname === "/privacy")
+    return <ServiceInformation kind="privacy" />;
+  if (location.pathname === "/terms")
+    return <ServiceInformation kind="terms" />;
   if (!configured) return <Welcome setup />;
   if (loading) return <Loading />;
   if (!session) return <Welcome />;
@@ -310,7 +318,7 @@ function Welcome({ setup = false }: { setup?: boolean }) {
           ficticios y acontecimientos IC.
         </small>
         <footer>
-          <Link to="/rules">Normas de la comunidad</Link>
+          <ServiceLinks />
           HECHO PARA SHIROGANE ACADEMY <Wind size={15} />
         </footer>
       </main>

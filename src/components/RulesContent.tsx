@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import officialRules from "../content/normas.txt?raw";
 import { RULES_VERSION, rules } from "../lib/domain";
+import { ServiceLinks } from "./ServiceInformation";
 
 const [discord, roleplay] = officialRules.split(
   /-{3,}\r?\nNORMATIVA DE ROLEPLAY\r?\n-{3,}\r?\n/,
@@ -51,6 +52,7 @@ export function RulesPage() {
       <h1>Convivamos en Shirogane.</h1>
       <p>Consulta las normas oficiales de la comunidad y del roleplay.</p>
       <RulesContent />
+      <ServiceLinks />
       <Link className="button secondary" to="/">
         Volver a SHIROGRAM
       </Link>

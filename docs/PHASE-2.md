@@ -50,6 +50,24 @@ Las nuevas subidas ya usan el Worker. Las URLs guardadas antes del cambio perman
 
 Fuentes consultadas: https://developers.cloudflare.com/workers/configuration/routing/workers-dev/ ; https://developers.cloudflare.com/workers/platform/limits/ ; https://developers.cloudflare.com/r2/pricing/ ; https://cloudinary.com/documentation/developer_onboarding_faq_credits ; https://imagekit.io/plans/.
 
+## 2.3 · Acceso público OAuth — revisión y páginas informativas preparadas
+
+28 de noviembre de 2026. Revisión real de Google Auth Platform, proyecto SHIROGRAM:
+
+- Audiencia externa en estado Prueba, dos testers. Publicar app aparece deshabilitado y pide completar la información de marca.
+- Nombre de aplicación y contacto configurados; página principal, privacidad y condiciones vacías; sin logotipo. El propietario autorizó publicar «Administración de Shirogane Academy · jaredvalerio2006@gmail.com» como contacto.
+- La pantalla Acceso a los datos no tiene scopes declarados. La petición efectiva de Supabase a Google, comprobada sin iniciar sesión ni registrar state, responde HTTP 302 y solicita `email profile`; usa prompt=select_account. No se solicitaron Gmail, Drive ni otros permisos sensibles.
+- Cliente web: callback exacto https://hfizymxlkyanxuhezpta.supabase.co/auth/v1/callback; orígenes JavaScript solo localhost/127.0.0.1:5173. Falta declarar https://shirogram.pages.dev para alinear el cliente con el sitio publicado. El flujo actual de redirección de servidor ya funciona desde Pages.
+- Supabase Site URL correcto https://shirogram.pages.dev; tres callbacks exactos: Pages y ambos orígenes locales. Sin comodines. No se modificaron secretos, clientes ni permisos durante la revisión.
+
+Se añadieron /privacy y /terms, públicas incluso sin sesión/configuración, con enlaces desde login y normas. Describen datos de OAuth y personaje, URLs públicas de imágenes, límites del anonimato, moderación, incidencias, proveedores, sesión local y solicitud manual de eliminación por contacto. No se añadieron plazos de respuesta, borrado automático, una edad real mínima o garantías de cumplimiento que no estén definidas. La normativa oficial y su aceptación v2 se conservan.
+
+Validación local: TypeScript/Vite aprobados, ocho pruebas existentes aprobadas; privacidad y condiciones navegables sin sesión en la compilación de producción. A 390 × 844 no se observó desbordamiento horizontal en ambas páginas ni en el login; enlaces y contacto comprobados. El servidor dev tropezó con el aislamiento local de esbuild; la comprobación visual se hizo con npm run preview en 127.0.0.1:4173.
+
+Pendiente: confirmar despliegue Pages, completar enlaces de marca y declarar solo scopes básicos conforme a las instrucciones de Supabase; inspeccionar si Google permite publicar o exige verificar dominio/marca. Antes de abrir acceso a cuentas fuera de testers, solicitar confirmación concreta del cambio de audiencia y del origen OAuth, conforme a la política de acciones de navegador que amplían acceso. Todavía no se pulsó Publicar app ni se afirmó que la app esté verificada.
+
+Referencias: https://supabase.com/docs/guides/auth/social-sign-in/auth-google ; https://supabase.com/docs/guides/auth/redirect-urls . El primer documento recomienda openid, userinfo.email y userinfo.profile como scopes básicos de la configuración de Google; la verificación de marca es un proceso separado.
+
 ## Siguientes bloques
 
 1. **2.2 · Entrega de imágenes:** bloque de beta validado. Para apertura pública quedan dominio/ruta definitiva y transición de URLs antiguas; no confundirlo con una garantía de capacidad o disponibilidad.
