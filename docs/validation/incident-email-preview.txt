@@ -1,0 +1,18 @@
+EJEMPLO SIMULADO · NO ENVIADO
+Asunto: SHIROGRAM · 1 incidencia para revisar
+
+SHIROGRAM · Resumen de incidencias técnicas
+Preparado: 2026-11-28T17:05:00.000Z
+Incidencias incluidas: 1
+Repeticiones: acumuladas por incidencia, no solo durante esta hora.
+
+Referencia: 11111111-1111-4111-8111-111111111111
+Personaje: @personaje_demo
+Sección: /publish
+Operación: image_finalize
+Código: HTTP_500
+Repeticiones acumuladas: 3
+Última aparición: 2026-11-28T17:00:00.000Z
+
+Revisar y gestionar: https://shirogram.pages.dev/staff
+Las incidencias de prueba no se incluyen en este resumen.

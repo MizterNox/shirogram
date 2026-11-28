@@ -9,6 +9,8 @@
     "test": "node --experimental-strip-types --test src/lib/domain.node-test.ts src/lib/errors.node-test.ts src/lib/incident-data.node-test.ts",
     "test:database": "node scripts/test-database.mjs",
     "test:images": "node --experimental-strip-types --test scripts/test-images.mjs",
+    "test:email": "node --experimental-strip-types --test scripts/test-email.mjs",
+    "check:email": "tsc -p scripts/tsconfig-email.json",
     "benchmark:images": "node --experimental-strip-types scripts/benchmark-images.mjs",
     "test:media-worker": "node --experimental-strip-types --test scripts/test-media-worker.mjs",
     "check:media-worker": "tsc -p cloudflare/media-worker/tsconfig.json",

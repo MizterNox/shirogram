@@ -112,11 +112,15 @@ Para leer ese rechazo sin depender de CORS, el servidor del mismo equipo acepta 
 
 Evidencia estructurada: validation/media-isolation-2026-11-28.json. Manual de ejecución: scripts/media-qa/README.md. CI compila la herramienta y comprueba el validador sin ejecutar pruebas remotas ni abrir un servidor. Durante el login de QA, la pantalla de Google mostró los enlaces correctos de privacidad y condiciones de Pages; esto confirma su presencia en ese recorrido, sin inferir verificación de marca u otros cambios del cliente.
 
+## 2.5.a · Correo de incidencias — plantilla y adaptador preparados
+
+El propietario eligió Resend y recibir avisos en jaredvalerio2006@gmail.com; creará la cuenta con ese correo. Módulo puro en functions/_shared, siete pruebas simuladas, validación TypeScript y ejemplo de correo sin envío. Agrupación horaria propuesta; no hay cola, cron, clave configurada ni envíos reales. El remitente de Resend sin dominio propio solo permite pruebas a la dirección de su cuenta; no confundir con envío de producción. Siguiente parte: configuración segura del proveedor y cola/planificador con frecuencia limitada. Véase INCIDENT-EMAIL.md.
+
 ## Siguientes bloques
 
 1. **2.2 · Entrega de imágenes:** bloque de beta validado. Para apertura pública quedan dominio/ruta definitiva y transición de URLs antiguas; no confundirlo con una garantía de capacidad o disponibilidad.
 2. **2.3 · Acceso público:** recorrido funcional aprobado por el propietario con cuenta fuera de testers y publicación real. Audiencia externa En producción según confirmación del propietario. Revisar posteriormente persistencia de enlaces de marca/configuración; no confundir publicación con verificación de marca.
 3. **2.4 · Carga y casos negativos:** controles acotados 2.4.a/b aprobados: acceso, doce GET, seis consultas autenticadas, propiedad, caducidad real y configuración de lifecycle. No equivalen a dimensionamiento de capacidad ni a prueba sostenida de carga.
-4. **2.5 · Correo de incidencias:** proveedor, remitente verificado, destinatario y frecuencia. El panel funciona; el envío sigue sin configurar.
+4. **2.5 · Correo de incidencias:** 2.5.a preparado y probado sin envío; continuar con la cuenta Resend, secretos y cola/planificador de 2.5.b. El panel funciona; el correo aún no está activo.
 
 Cada bloque debe cerrarse con evidencia y respaldo en GitHub. No repetir comprobaciones aprobadas sin cambios o motivos concretos.
