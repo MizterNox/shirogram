@@ -50,7 +50,7 @@ Las nuevas subidas ya usan el Worker. Las URLs guardadas antes del cambio perman
 
 Fuentes consultadas: https://developers.cloudflare.com/workers/configuration/routing/workers-dev/ ; https://developers.cloudflare.com/workers/platform/limits/ ; https://developers.cloudflare.com/r2/pricing/ ; https://cloudinary.com/documentation/developer_onboarding_faq_credits ; https://imagekit.io/plans/.
 
-## 2.3 · Acceso público OAuth — revisión y páginas informativas preparadas
+## 2.3 · Acceso público OAuth — recorrido funcional validado por el propietario
 
 28 de noviembre de 2026. Revisión real de Google Auth Platform, proyecto SHIROGRAM:
 
@@ -68,14 +68,16 @@ Despliegue confirmado: commit 0c058a5735868a00068dce9517ea42d32bed5bbf; GitHub A
 
 El formulario de marca de Google quedó preparado, **sin guardar**, con página principal https://shirogram.pages.dev/, privacidad /privacy, condiciones /terms y dominio autorizado adicional shirogram.pages.dev. Desapareció la validación de dominio ausente y Guardar quedó habilitado. No se añadieron secretos ni un logo.
 
-Pendiente de confirmación concreta del propietario: guardar esa configuración, declarar los scopes básicos de identidad, añadir el origen JavaScript https://shirogram.pages.dev al cliente existente y pasar la audiencia a Producción para admitir cuentas fuera de los testers. Al aplicar, inspeccionar los mensajes de Google: si exige verificación, no afirmar que la apertura está completada ni aceptar acuerdos nuevos sin confirmación. Todavía no se pulsó Publicar app ni se afirmó que la app esté verificada. La confirmación puntual procede de la política de acciones de navegador que amplían acceso.
+**Resultado posterior, confirmado por el propietario el 28 de noviembre:** publicó la app personalmente y confirmó audiencia «Usuarios externos» y estado «En producción». Después probó una cuenta que no está en testers y comunicó que todo funciona, incluida una publicación realizada con esa cuenta. Se acepta este recorrido como validación funcional de acceso público Google, alta de personaje y publicación, con evidencia reportada por el propietario; el agente no observó directamente esa sesión ni registró su correo o contenido. La cuenta y la publicación son contenido real y deben conservarse.
+
+La publicación de audiencia no equivale a una verificación de marca por Google. Tampoco demuestra por sí sola que se hayan guardado los enlaces de marca, declarado scopes en la consola o añadido el origen JavaScript Pages: esas comprobaciones de configuración siguen pendientes de una revisión posterior, sin repetir el recorrido funcional ya aprobado. No es necesario ampliar los scopes efectivos email/profile para la prueba que ya funciona.
 
 Referencias: https://supabase.com/docs/guides/auth/social-sign-in/auth-google ; https://supabase.com/docs/guides/auth/redirect-urls . El primer documento recomienda openid, userinfo.email y userinfo.profile como scopes básicos de la configuración de Google; la verificación de marca es un proceso separado.
 
 ## Siguientes bloques
 
 1. **2.2 · Entrega de imágenes:** bloque de beta validado. Para apertura pública quedan dominio/ruta definitiva y transición de URLs antiguas; no confundirlo con una garantía de capacidad o disponibilidad.
-2. **2.3 · Acceso público:** revisar audiencia Google y configuración de OAuth. Mantener testers hasta realizar el cambio de apertura correspondiente.
+2. **2.3 · Acceso público:** recorrido funcional aprobado por el propietario con cuenta fuera de testers y publicación real. Audiencia externa En producción según confirmación del propietario. Revisar posteriormente persistencia de enlaces de marca/configuración; no confundir publicación con verificación de marca.
 3. **2.4 · Carga y casos negativos:** prueba acotada y autorizada, concurrencia, firma vencida, objeto ajeno y lifecycle de respaldo. No lanzar carga masiva sobre el proyecto compartido.
 4. **2.5 · Correo de incidencias:** proveedor, remitente verificado, destinatario y frecuencia. El panel funciona; el envío sigue sin configurar.
 

@@ -6,7 +6,7 @@ Bloques 2.1 y 2.2 validados para beta: benchmark cercano al límite y Worker de 
 
 ## Bloque móvil: 27 de noviembre de 2026
 
-Actualización 2.3: Google sigue en Prueba con dos testers; Publicar app deshabilitado por configuración de marca pendiente. Callback Supabase correcto y exacto; origen Pages ausente del cliente Google. Petición efectiva Google email/profile solamente. /privacy y /terms publicadas y comprobadas, contacto público expresamente autorizado, compilación y ocho pruebas aprobadas y recorrido sin sesión a 390 × 844. Commit 0c058a5: CI y Pages aprobados. Formulario Google preparado con tres URLs y dominio Pages, sin guardar. Pendiente confirmación concreta para aplicar marca/scopes básicos/origen Pages y abrir audiencia a no testers; no se pulsó Publicar app. Véase PHASE-2.md.
+Actualización 2.3: el propietario publicó Google OAuth personalmente, confirmó «Usuarios externos / En producción» y probó con éxito una cuenta fuera de testers, incluida una publicación real. Recorrido funcional aprobado con evidencia reportada por el propietario, no observado directamente por el agente. Conservar esa cuenta y su publicación. /privacy y /terms publicadas, contacto expresamente autorizado, compilación y ocho pruebas aprobadas y recorrido sin sesión a 390 × 844; CI y Pages del commit 0c058a5 aprobados. Queda revisar si los enlaces de marca/dominio y origen Pages se guardaron; no inferirlo del estado En producción ni afirmar verificación de marca. Siguiente bloque: 2.4, casos negativos y carga acotada. Véase PHASE-2.md.
 
 - Recorridos en Pages a 390 × 844: Inicio, búsqueda de personajes, Publicar, Actividad, Perfil, edición/cancelación y acceso al panel staff.
 - Se corrigió la tarjeta de estudiante destacado, que se ocultaba por debajo de 1150 px: ahora aparece encima del feed en pantallas pequeñas.
@@ -28,7 +28,7 @@ Pruebas reales de imágenes: subida 12 MP completada y servida a 2048 × 1536; e
 Pruebas de imágenes ampliadas: 6 aprobadas, incluyendo imagen sintética de 4000 × 3000 (12 MP) convertida a 2048 × 1536 con proporción y menor tamaño. Prueba local; no mide memoria ni CPU de la Edge Function hospedada y no sustituye fotos complejas reales.
 
 1. Último bloque completado: incidencias en panel staff, captura estructurada, filtros, estados/notas y aviso cada 30 segundos. Prueba real resuelta 29ba4dfd-9200-4f54-9c17-9d2fc9728eb4. El propietario eligió correo para configurar después; no activar envíos sin configurar proveedor/remitente/destinatario. Véase INCIDENTS.md.
-2. Antes de apertura pública, revisar audiencia Google (actualmente testers) y dominio de imágenes (actualmente r2.dev).
+2. Google externo En producción y acceso fuera de testers confirmados por el propietario. Imágenes nuevas mediante Worker; las anteriores conservan r2.dev. Para un lanzamiento definitivo quedan las comprobaciones de marca y ruta/dominio de imágenes indicadas en PHASE-2.md.
 3. Controles adicionales de imágenes: fotografías complejas cercanas al límite, CPU/memoria, firma vencida y objeto ajeno. Usar archivos de prueba separados del contenido del usuario.
 4. Revisar lifecycle staging/ como respaldo; ya funciona la limpieza cada hora.
 5. Ejecutar prueba de carga antes de prometer un número de usuarios simultáneos.
