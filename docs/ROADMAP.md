@@ -11,9 +11,9 @@ Documento maestro de fases acordadas con el cliente y seguimiento de validacione
 | :--- | :--- | :---: |
 | **Fase 1 — Lanzamiento Base / MVP** | ✅ Completada y publicada | **100%** (5/5) |
 | **Fase 2 — Comunidad y Control Administrativo** | ✅ Completada y validada en producción | **100%** (9/9) |
-| **Fase 3 — Tiempo Real y Vida Diaria** | 🟡 Implementada en local *(pendiente migración en Supabase y validación)* | **90%** (2/2 código · falta validación en producción) |
-| **Fase 4 — Expansión Especial de la Academia** | ⬜ Pendiente | **0%** (0/3) |
-| **Avance global del proyecto** | 🚧 En desarrollo | **73%** |
+| **Fase 3 — Tiempo Real y Vida Diaria** | ✅ Completada y validada en producción | **100%** (3/3) |
+| **Fase 4 — Expansión Especial de la Academia** | 🟡 Implementada en local *(Resend diferido · pendiente migración en Supabase y validación)* | **90%** (2/2 núcleo · falta validación en producción) |
+| **Avance global del proyecto** | 🚧 Casi completo | **95%** |
 
 ---
 
@@ -60,24 +60,26 @@ Documento maestro de fases acordadas con el cliente y seguimiento de validacione
 
 ---
 
-## Fase 3 — Tiempo Real y Vida Diaria (90%)
-**Estado:** 🟡 Código y pruebas locales completos — **pendiente aplicar migración en Supabase hospedado, subir cambios y validación del usuario**
+## Fase 3 — Tiempo Real y Vida Diaria (100%)
+**Estado:** ✅ Completada, desplegada y validada en producción (`https://shirogram.pages.dev`)
 
 - [x] **Shirogram Stories:** historias temporales de 24 horas con fotos (R2), frases y encuestas rápidas (2–4 opciones con votación en vivo), vistas para el autor, borrado por autor/staff y limpieza automática en R2 al expirar.
 - [x] **Shirogram Direct:** mensajería privada IC 1 a 1 entre personajes con entrega en tiempo real (Supabase Realtime), aislamiento estricto por RLS entre participantes, buscador de personajes y acceso directo desde perfiles.
-- [ ] Aplicar migración `20261202000200_phase3_stories_direct.sql` en Supabase hospedado, desplegar y validación final del usuario.
+- [x] Migración `20261202205857_phase3_stories_direct` aplicada y verificada en Supabase hospedado + validación final del usuario.
 
-### Alcance realizado (se completa tras validación del usuario)
-- *Pendiente de validación.*
+### Alcance realizado (entregable al cliente — validado el 2 de diciembre de 2026)
+- **Shirogram Stories (24 horas):** carrusel de historias en el Inicio con publicación de fotografías verificadas en Cloudflare R2, frases IC con fondos temáticos de la paleta Shirogane y encuestas rápidas interactivas de 2 a 4 opciones con resultados en porcentaje tras votar, contador de vistas para el autor, borrado por autor/staff y limpieza automática en R2 al vencer las 24 horas.
+- **Shirogram Direct (Mensajería Privada IC):** bandeja de conversaciones 1 a 1 en tiempo real (*● En vivo*) entre personajes, buscador rápido para abrir nuevos chats, botón directo *Mensaje* desde cualquier perfil, aislamiento estricto por seguridad de filas (RLS) para que solo los participantes puedan leer o escribir, y bloqueo automático a cuentas silenciadas o suspendidas.
 
 ---
 
-## Fase 4 — Expansión Especial de la Academia (0%) *(A futuro / por temporada)*
-**Estado:** ⬜ Pendiente
+## Fase 4 — Expansión Especial de la Academia (90%) *(A futuro / por temporada)*
+**Estado:** 🟡 Código y pruebas locales completos — **pendiente aplicar migración en Supabase hospedado, subir cambios y validación del usuario**
 
-- [ ] **Shirogane News:** periódico digital administrado por estudiantes/editores autorizados con noticias y rumores escolares.
-- [ ] **Anuario Digital y Reputación Social:** galerías por ciclo escolar, concursos fotográficos e insignias de reconocimiento por participación IC.
-- [ ] **Correo de incidencias (Resend):** configuración final de envío automático si se decide activar.
+- [x] **Shirogane News:** periódico digital escolar administrado por estudiantes editores designados por staff (además de staff y cuentas oficiales), con portada destacada, 5 secciones (*Portada*, *Academia*, *Rumores escolares*, *Clubes*, *Cultura y eventos*), portada opcional en R2, lector completo y archivo.
+- [x] **Anuario Digital y Reputación Social:** galerías por ciclo escolar con recuerdos fotográficos y citas IC, concursos fotográficos con inscripción, votación comunitaria (sin auto-voto) y proclamación de ganadores con insignia automática, más cuadro de honor e insignias de reconocimiento IC visibles en el perfil del personaje y gestionables desde el Panel Staff.
+- [ ] Aplicar migración `20261202000300_phase4_news_yearbook_reputation.sql` en Supabase hospedado, desplegar y validación final del usuario.
+- [ ] *(Opcional / diferido por el usuario)* **Correo de incidencias (Resend):** configuración final de envío automático cuando se decida activar.
 
 ### Alcance realizado (se completa tras validación del usuario)
-- *Pendiente.*
+- *Pendiente de validación.*
