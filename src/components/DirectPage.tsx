@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { MessageSquare, Search, Send } from "lucide-react";
+import { ArrowLeft, MessageSquare, Search, Send } from "lucide-react";
 import { db, result } from "../lib/supabase";
 import {
   timeAgo,
@@ -75,7 +75,7 @@ export default function DirectPage({ me }: { me: Profile }) {
         </div>
       </div>
       <ErrorBox error={error || conversations.error} />
-      <div className="direct-layout">
+      <div className={"direct-layout" + (conversationId ? " has-active" : "")}>
         <aside className="direct-sidebar" aria-label="Conversaciones">
           <label className="search">
             <Search size={18} />
@@ -244,6 +244,13 @@ function MessageThread({
   return (
     <>
       <header className="direct-thread-header">
+        <Link
+          to="/direct"
+          className="icon-button direct-back"
+          aria-label="Volver a conversaciones"
+        >
+          <ArrowLeft size={20} />
+        </Link>
         {other && (
           <Link to={"/u/" + other.username} className="person">
             <Avatar profile={other} size={38} />
@@ -255,7 +262,7 @@ function MessageThread({
         )}
         {live && (
           <span className="pill blue" role="status">
-            ● En vivo
+            <span className="live-dot" aria-hidden="true" /> En vivo
           </span>
         )}
       </header>

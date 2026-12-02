@@ -2415,14 +2415,264 @@ form > button {
     grid-template-columns: 1fr;
     min-height: 0;
   }
+  .direct-layout.has-active .direct-sidebar {
+    display: none;
+  }
+  .direct-layout:not(.has-active) .direct-thread {
+    display: none;
+  }
+  .direct-back {
+    display: inline-flex;
+  }
   .direct-thread {
-    min-height: 420px;
-    max-height: 68dvh;
+    min-height: 440px;
+    max-height: 70dvh;
   }
   .story-composer {
     padding: 18px;
   }
+  .welcome-mobile-hero {
+    display: inline-flex;
+  }
 }
+
+/* SVG Marks, Skeletons, Toast & Microinteracciones */
+.shiro-mark {
+  display: inline-block;
+  vertical-align: middle;
+  color: var(--lavender-accent);
+  flex-shrink: 0;
+}
+
+.brand-inline,
+.heading-with-mark,
+.inline-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.inline-mark {
+  gap: 6px;
+}
+
+.welcome-mobile-hero {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  margin-bottom: 18px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #e0f2fe 0%, #ede9fe 100%);
+  border: 1px solid rgba(196, 181, 253, 0.7);
+  color: var(--blue-deep);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+@media (max-width: 760px) {
+  .welcome-mobile-hero {
+    display: inline-flex;
+  }
+}
+
+.direct-back {
+  display: none;
+  margin-right: 4px;
+}
+
+@media (max-width: 760px) {
+  .direct-back {
+    display: inline-flex;
+  }
+}
+
+.live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--blue);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.22);
+  display: inline-block;
+}
+
+.skeleton-stack {
+  display: flex;
+  flex-direction: column;
+}
+
+.skeleton {
+  display: block;
+  border-radius: 8px;
+  background: linear-gradient(
+    90deg,
+    #eef2f7 0%,
+    #e0f2fe 45%,
+    #f3efff 65%,
+    #eef2f7 100%
+  );
+  background-size: 220% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+.sk-circle {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.sk-avatar-lg {
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.sk-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sk-line {
+  height: 12px;
+}
+
+.sk-media {
+  width: 100%;
+  aspect-ratio: 1.08;
+  border-radius: 0;
+}
+
+.sk-tile {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 8px;
+}
+
+.w-24 {
+  width: 24%;
+  min-width: 72px;
+}
+.w-28 {
+  width: 28%;
+  min-width: 90px;
+}
+.w-36 {
+  width: 36%;
+  min-width: 115px;
+}
+.w-48 {
+  width: 48%;
+  min-width: 140px;
+}
+.w-60 {
+  width: 60%;
+}
+.w-85 {
+  width: 85%;
+  margin: 10px 0 8px;
+}
+
+@media (max-width: 760px) {
+  .sk-avatar-lg {
+    width: 74px;
+    height: 74px;
+  }
+}
+
+.like-pop svg {
+  animation: like-pop 0.36s cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+
+@keyframes like-pop {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.32);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.toast {
+  position: fixed;
+  bottom: 84px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 70;
+  background: linear-gradient(135deg, #1e3a8a 0%, #312e81 100%);
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 10px 16px;
+  border-radius: 999px;
+  box-shadow: 0 12px 28px -8px rgba(30, 58, 138, 0.45);
+  pointer-events: none;
+}
+
+.label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.char-count {
+  font-weight: 500;
+  color: var(--text-subtle);
+}
+
+.editor-page form.form-anonymous {
+  border-color: rgba(139, 92, 246, 0.55);
+  box-shadow:
+    0 4px 18px -6px rgba(139, 92, 246, 0.25),
+    var(--shadow-card);
+}
+
+.activity-badge {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.activity-badge.kind-like {
+  background: var(--grad-lavender);
+  color: var(--lavender-accent);
+}
+
+.activity-badge.kind-comment {
+  background: var(--grad-celeste);
+  color: var(--blue);
+}
+
+.activity-badge.kind-mention {
+  background: linear-gradient(135deg, #ede9fe 0%, #e0f2fe 100%);
+  color: #6d28d9;
+}
+
+.activity-badge.kind-follow {
+  background: var(--grad-celeste);
+  color: var(--blue-deep);
+}
+
 
 
 

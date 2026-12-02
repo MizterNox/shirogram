@@ -39,8 +39,12 @@ import {
   Person,
   Name,
   Loading,
+  FeedSkeleton,
+  ProfileSkeleton,
+  ActivitySkeleton,
   Empty,
   ErrorBox,
+  ShiroMark,
   useLoad,
 } from "./components/ui";
 import PostCard from "./components/PostCard";
@@ -149,8 +153,8 @@ export function Feed({
             <div className="page-heading">
               <div>
                 <span className="eyebrow">TU DÍA EN LA ACADEMIA</span>
-                <h1>
-                  Entre clases y recuerdos<span>🎐</span>
+                <h1 className="heading-with-mark">
+                  Entre clases y recuerdos <ShiroMark size={24} />
                 </h1>
                 <p>Las historias que nos hacen Shirogane.</p>
               </div>
@@ -169,7 +173,7 @@ export function Feed({
         {posts.map((p) => (
           <PostCard key={p.id} post={p} me={me} />
         ))}
-        {loading && <Loading />}
+        {loading && <FeedSkeleton count={posts.length ? 1 : 2} />}
         {!loading && !posts.length && !error && (
           <Empty>
             Aún no hay recuerdos. Sé la primera persona en publicar.
@@ -228,7 +232,9 @@ function CampusAside({ me }: { me: Profile }) {
           </>
         ) : (
           <>
-            <div className="feature-wind">🎐</div>
+            <div className="feature-wind">
+              <ShiroMark size={48} />
+            </div>
             <h2>Una historia por destacar</h2>
             <p>Pronto conocerás al próximo estudiante de la semana.</p>
           </>
@@ -381,6 +387,8 @@ export function Explore({ me }: { me: Profile }) {
 export function Publish({ me }: { me: Profile }) {
   const [file, setFile] = useState<File>();
   const [preview, setPreview] = useState("");
+  const [caption, setCaption] = useState("");
+  const [anonymous, setAnonymous] = useState(false);
   const [error, setError] = useState<unknown>();
   const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
@@ -422,7 +430,7 @@ export function Publish({ me }: { me: Profile }) {
       <span className="eyebrow">GUARDA ESTE MOMENTO</span>
       <h1>Una foto. Mil historias.</h1>
       <p>¿Qué está pasando hoy en tu mundo?</p>
-      <form onSubmit={submit}>
+      <form onSubmit={submit} className={anonymous ? "form-anonymous" : ""}>
         <label className="upload-zone">
           {preview ? (
             <img src={preview} alt="Vista previa de la imagen seleccionada" />
@@ -453,10 +461,15 @@ export function Publish({ me }: { me: Profile }) {
           />
         </label>
         <label>
-          Tu historia
+          <span className="label-row">
+            <span>Tu historia</span>
+            <small className="char-count">{caption.length} / 2200</small>
+          </span>
           <textarea
             name="caption"
             maxLength={2200}
+            value={caption}
+            onChange={(e) => setCaption(e.target.value)}
             placeholder="Cuéntalo desde tu personaje… #Shirogane"
             rows={4}
           />
@@ -484,8 +497,13 @@ export function Publish({ me }: { me: Profile }) {
           </label>
         </div>
         <label className="check">
-          <input type="checkbox" name="anonymous" /> Publicar como Confesión
-          Anónima 🎐
+          <input
+            type="checkbox"
+            name="anonymous"
+            checked={anonymous}
+            onChange={(e) => setAnonymous(e.target.checked)}
+          />{" "}
+          Publicar como Confesión Anónima <ShiroMark size={15} />
         </label>
         <p className="hint">
           La comunidad no verá tu identidad. El staff puede consultar la autoría
@@ -633,7 +651,7 @@ export function ProfilePage({
       setBusy(false);
     }
   }
-  if (info.loading) return <Loading />;
+  if (info.loading) return <ProfileSkeleton />;
   if (info.error) return <ErrorBox error={info.error} />;
   if (!info.data)
     return <Empty>Este personaje aún no está en la academia.</Empty>;
@@ -666,7 +684,9 @@ export function ProfilePage({
             {p.club && <span className="pill">{p.club}</span>}
             {p.gang && <span className="pill blue">{p.gang}</span>}
             {p.is_featured && (
-              <span className="pill">✧ Estudiante destacado</span>
+              <span className="pill">
+                <Sparkles size={13} /> Estudiante destacado
+              </span>
             )}
             {p.is_news_editor && (
               <span className="pill blue">
@@ -977,12 +997,12 @@ export function Activity({ me }: { me: Profile }) {
         </div>
         {live && (
           <span className="pill blue" role="status">
-            ● En vivo
+            <span className="live-dot" aria-hidden="true" /> En vivo
           </span>
         )}
       </div>
       {activity.loading ? (
-        <Loading />
+        <ActivitySkeleton />
       ) : activity.data?.length ? (
         <div className="activity-list">
           {activity.data.map((a, i) => (
@@ -994,7 +1014,9 @@ export function Activity({ me }: { me: Profile }) {
                     <strong>{a.profiles.full_name}</strong>
                   </Link>
                 ) : (
-                  <strong>Confesión Anónima 🎐</strong>
+                  <strong className="inline-mark">
+                    Confesión Anónima <ShiroMark size={15} />
+                  </strong>
                 )}
                 <p>
                   {a.kind === "like"
@@ -1009,15 +1031,17 @@ export function Activity({ me }: { me: Profile }) {
                 </p>
                 <small>{timeAgo(a.created_at)}</small>
               </div>
-              {a.kind === "like" ? (
-                <Heart size={20} />
-              ) : a.kind === "comment" ? (
-                <MessageCircle size={20} />
-              ) : a.kind === "mention" ? (
-                <AtSign size={20} />
-              ) : (
-                <UserPlus size={20} />
-              )}
+              <span className={"activity-badge kind-" + a.kind} aria-hidden="true">
+                {a.kind === "like" ? (
+                  <Heart size={18} />
+                ) : a.kind === "comment" ? (
+                  <MessageCircle size={18} />
+                ) : a.kind === "mention" ? (
+                  <AtSign size={18} />
+                ) : (
+                  <UserPlus size={18} />
+                )}
+              </span>
             </div>
           ))}
         </div>

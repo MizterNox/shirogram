@@ -1,6 +1,13 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Heart, MessageCircle, Flag, MapPin, Ellipsis } from "lucide-react";
+import {
+  Heart,
+  MessageCircle,
+  Flag,
+  MapPin,
+  Ellipsis,
+  Share2,
+} from "lucide-react";
 import { db, result } from "../lib/supabase";
 import {
   categoryLabels,
@@ -39,13 +46,19 @@ function RichText({ text }: { text: string }) {
     </>
   );
 }
-import { Avatar, Name, ErrorBox, useLoad } from "./ui";
+import { Avatar, Name, ErrorBox, ShiroMark, Toast, useLoad } from "./ui";
 export default function PostCard({ post, me }: { post: Post; me: Profile }) {
   const [showComments, setShowComments] = useState(false);
   const [report, setReport] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
   const [sent, setSent] = useState(false);
+  const [toast, setToast] = useState("");
+  const [popLike, setPopLike] = useState(false);
+  function showToast(msg: string) {
+    setToast(msg);
+    setTimeout(() => setToast(""), 2400);
+  }
   const stats = useLoad(async () => {
     const { count, error } = await db()
       .from("post_likes")
@@ -97,12 +110,15 @@ export default function PostCard({ post, me }: { post: Post; me: Profile }) {
             .eq("post_id", post.id)
             .eq("profile_id", me.id),
         );
-      else
+      else {
+        setPopLike(true);
+        setTimeout(() => setPopLike(false), 380);
         await result(
           db()
             .from("post_likes")
             .insert({ post_id: post.id, profile_id: me.id }),
         );
+      }
       stats.reload();
     } catch (e) {
       setError(e);
@@ -126,6 +142,7 @@ export default function PostCard({ post, me }: { post: Post; me: Profile }) {
       );
       setSent(true);
       setReport(false);
+      showToast("Reporte enviado al staff.");
     } catch (e) {
       setError(e);
     } finally {
@@ -141,7 +158,9 @@ export default function PostCard({ post, me }: { post: Post; me: Profile }) {
           <Avatar profile={post.is_anonymous ? null : post.profiles} />
           <div>
             {post.is_anonymous ? (
-              <strong>Confesión Anónima 🎐</strong>
+              <strong className="inline-mark">
+                Confesión Anónima <ShiroMark size={15} />
+              </strong>
             ) : post.profiles ? (
               <Link to={"/u/" + post.profiles.username}>
                 <Name profile={post.profiles} />
@@ -176,7 +195,11 @@ export default function PostCard({ post, me }: { post: Post; me: Profile }) {
       <div className="post-body">
         <div className="post-actions">
           <button
-            className={"icon-button " + (stats.data?.liked ? "liked" : "")}
+            className={
+              "icon-button " +
+              (stats.data?.liked ? "liked " : "") +
+              (popLike ? "like-pop" : "")
+            }
             disabled={busy || stats.loading}
             onClick={like}
             aria-label={stats.data?.liked ? "Quitar me gusta" : "Me gusta"}
@@ -192,10 +215,28 @@ export default function PostCard({ post, me }: { post: Post; me: Profile }) {
           >
             <MessageCircle />
           </button>
+          <button
+            className="icon-button"
+            type="button"
+            aria-label="Copiar enlace de la publicación"
+            onClick={() => {
+              const url = post.profiles && !post.is_anonymous
+                ? `${window.location.origin}/u/${post.profiles.username}`
+                : window.location.href;
+              void navigator.clipboard?.writeText(url);
+              showToast("Enlace copiado al portapapeles.");
+            }}
+          >
+            <Share2 />
+          </button>
           <span className="category">{categoryLabels[post.category]}</span>
         </div>
         <strong className="like-count">
-          {stats.data?.count ?? "—"} me gusta
+          {stats.loading
+            ? "Cargando me gusta…"
+            : stats.data?.count === 1
+              ? "1 me gusta"
+              : `${stats.data?.count ?? 0} me gusta`}
         </strong>
         <p className="caption">
           <RichText text={post.caption} />
@@ -232,6 +273,7 @@ export default function PostCard({ post, me }: { post: Post; me: Profile }) {
         )}
         {showComments && <Comments postId={post.id} me={me} />}
       </div>
+      <Toast message={toast} />
     </article>
   );
 }

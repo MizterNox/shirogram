@@ -38,7 +38,7 @@ import {
   ServiceLinks,
 } from "./components/ServiceInformation";
 import { IncidentAlert } from "./components/IncidentsPanel";
-import { Avatar, ErrorBox, Loading } from "./components/ui";
+import { Avatar, ErrorBox, Loading, ShiroMark } from "./components/ui";
 import { Feed, Explore, Activity, ProfilePage, Publish, Staff } from "./pages";
 import DirectPage from "./components/DirectPage";
 import NewsPage from "./components/NewsPage";
@@ -232,8 +232,8 @@ export default function App() {
           </div>
         )}
         <header className="mobile-header">
-          <Link to="/" className="brand">
-            shirogram 🎐
+          <Link to="/" className="brand brand-inline">
+            shirogram <ShiroMark size={19} />
           </Link>
           <Link to="/news" aria-label="Shirogane News">
             <Newspaper size={20} />
@@ -339,7 +339,9 @@ function Welcome({ setup = false }: { setup?: boolean }) {
     <div className="welcome">
       <div className="welcome-art">
         <span className="eyebrow">SHIROGANE ACADEMY · COMMUNITY</span>
-        <div className="wind-symbol">🎐</div>
+        <div className="wind-symbol">
+          <ShiroMark size={72} />
+        </div>
         <h1>
           Los pequeños momentos.
           <br />
@@ -353,6 +355,10 @@ function Welcome({ setup = false }: { setup?: boolean }) {
         <span className="art-bottom">日々の思い出 · RECUERDOS DE CADA DÍA</span>
       </div>
       <main className="welcome-form">
+        <div className="welcome-mobile-hero" aria-hidden="true">
+          <ShiroMark size={26} />
+          <span>SHIROGANE ACADEMY</span>
+        </div>
         <div className="brand">
           shirogram<span>UNA VIDA EN SHIROGANE</span>
         </div>
@@ -439,7 +445,9 @@ function Onboarding({
   }
   return (
     <main className="auth-card">
-      <div className="brand">shirogram 🎐</div>
+      <div className="brand brand-inline">
+        shirogram <ShiroMark size={22} />
+      </div>
       <h1>Tu historia, tu personaje.</h1>
       <p>
         {profile?.accepted_ic_rules
