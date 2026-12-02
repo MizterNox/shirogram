@@ -5,6 +5,7 @@ import {
   mentions,
   normalizeHashtag,
   isSanctionActive,
+  storyTimeLeft,
   validateImage,
   isReady,
 } from "./domain.ts";
@@ -50,3 +51,9 @@ test("Imágenes: formato y tamaño", () => {
   assert.equal(validateImage({ type: "image/webp", size: 1024 }), null);
 });
 test("Onboarding obligatorio", () => assert.equal(isReady(null), false));
+test("Tiempo restante de historias 24h", () => {
+  const now = Date.parse("2026-12-02T12:00:00Z");
+  assert.equal(storyTimeLeft("2026-12-02T11:59:00Z", now), "Expirada");
+  assert.equal(storyTimeLeft("2026-12-02T12:30:00Z", now), "30 min restantes");
+  assert.equal(storyTimeLeft("2026-12-02T17:00:00Z", now), "5 h restantes");
+});

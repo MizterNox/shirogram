@@ -620,5 +620,134 @@ await test("Control de sanciones: solo staff, bloquea mute/suspend y permite rev
   await as(u3, "select public.revoke_sanction($1)", [suspId]);
   assert.equal((await as(u2, "select public.is_suspended() as s")).rows[0].s, false);
 });
+await db.exec(
+  await readFile(
+    new URL(
+      "../supabase/migrations/20261202000200_phase3_stories_direct.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  ),
+);
+await test("Shirogram Stories: foto, frase, encuesta, votos y limpieza al expirar", async () => {
+  const media = (
+    await db.query("select public.media_reserve($1,256,'image/jpeg') as m", [p1])
+  ).rows[0].m;
+  await db.query("select public.media_ready($1,$2,$3,$4)", [
+    media.id,
+    p1,
+    "images/" + media.id + ".jpg",
+    "https://images.example/" + media.id + ".jpg",
+  ]);
+  const photoStory = (
+    await as(
+      u1,
+      "select public.create_story('photo',$1,'Tarde en el club','sky',null,null) as id",
+      [media.id],
+    )
+  ).rows[0].id;
+  const pollStory = (
+    await as(
+      u2,
+      "select public.create_story('poll',null,'','lavender','¿Café o té?',array['Café','Té']) as id",
+    )
+  ).rows[0].id;
+  await as(u1, "select public.vote_story_poll($1,1::smallint)", [pollStory]);
+  await denied(() =>
+    as(u1, "select public.vote_story_poll($1,3::smallint)", [pollStory]),
+  );
+  assert.equal(
+    (
+      await as(
+        u2,
+        "select count(*)::int as c from public.story_poll_votes where story_id=$1",
+        [pollStory],
+      )
+    ).rows[0].c,
+    1,
+  );
+  await denied(() => as(u1, "select public.delete_story($1)", [pollStory]));
+  await as(u3, "select public.delete_story($1)", [pollStory]);
+  await db.query(
+    "update public.stories set expires_at = now() - interval '2 hours' where id = $1",
+    [photoStory],
+  );
+  assert.equal(
+    (await as(u2, "select * from public.stories where id=$1", [photoStory])).rows
+      .length,
+    0,
+  );
+  const cleaned = (await db.query("select public.media_cleanup_list() as rows"))
+    .rows[0].rows;
+  assert(cleaned.some((row) => row.id === media.id));
+});
+await test("Shirogram Direct: chats 1 a 1 privados con aislamiento RLS y sanciones", async () => {
+  await denied(() => as(u1, "select public.open_conversation($1)", [p1]));
+  const c1 = (await as(u1, "select public.open_conversation($1) as id", [p2]))
+    .rows[0].id;
+  const c2 = (await as(u2, "select public.open_conversation($1) as id", [p1]))
+    .rows[0].id;
+  assert.equal(c1, c2);
+  await as(
+    u1,
+    "insert into public.direct_messages(conversation_id,sender_id,content) values ($1,$2,'Nos vemos en la azotea')",
+    [c1, p1],
+  );
+  assert.equal(
+    (
+      await as(
+        u2,
+        "select content from public.direct_messages where conversation_id=$1",
+        [c1],
+      )
+    ).rows[0].content,
+    "Nos vemos en la azotea",
+  );
+  assert.equal(
+    (
+      await as(
+        u3,
+        "select * from public.conversations where id=$1",
+        [c1],
+      )
+    ).rows.length,
+    0,
+  );
+  assert.equal(
+    (
+      await as(
+        u3,
+        "select * from public.direct_messages where conversation_id=$1",
+        [c1],
+      )
+    ).rows.length,
+    0,
+  );
+  await denied(() =>
+    as(
+      u3,
+      "insert into public.direct_messages(conversation_id,sender_id,content) values ($1,$2,'Intruso')",
+      [c1, p3],
+    ),
+  );
+  const muteId = (
+    await as(
+      u3,
+      "select public.apply_sanction($1,'mute','Silencio temporal de prueba',1) as id",
+      [p2],
+    )
+  ).rows[0].id;
+  await denied(() =>
+    as(
+      u2,
+      "insert into public.direct_messages(conversation_id,sender_id,content) values ($1,$2,'Bloqueado')",
+      [c1, p2],
+    ),
+  );
+  await denied(() =>
+    as(u2, "select public.create_story('text',null,'Bloqueada','sky',null,null)"),
+  );
+  await as(u3, "select public.revoke_sanction($1)", [muteId]);
+});
 console.log(checks + " pruebas de seguridad y comportamiento aprobadas");
 await db.close();
