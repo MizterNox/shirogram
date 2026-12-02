@@ -498,5 +498,127 @@ await test("Incidencias limitan el envío por cuenta y no admiten llamadas anón
     await db.exec("reset role");
   }
 });
+await db.exec(
+  await readFile(
+    new URL(
+      "../supabase/migrations/20261202000100_phase2_community_sanctions.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  ),
+);
+await test("Hashtags normalizados y vitrina de publicaciones populares", async () => {
+  const mkPost = async (user, profile, caption, anon = false) => {
+    const media = (
+      await db.query("select public.media_reserve($1,256,'image/jpeg') as m", [
+        profile,
+      ])
+    ).rows[0].m;
+    await db.query(
+      "select public.media_ready($1,$2,$3,$4)",
+      [media.id, profile, "images/" + media.id + ".jpg", "https://images.example/" + media.id + ".jpg"],
+    );
+    return (
+      await as(
+        user,
+        "select public.create_post($1,$2,'Patio','School moments',$3) as id",
+        [media.id, caption, anon],
+      )
+    ).rows[0].id;
+  };
+  const pTagA = await mkPost(u1, p1, "Tarde en #Shirogane con #Clubes");
+  const pTagB = await mkPost(u2, p2, "Foto popular #shirogane");
+  await as(u1, "insert into public.post_likes(post_id,profile_id) values ($1,$2)", [pTagB, p1]);
+  await as(u3, "insert into public.post_likes(post_id,profile_id) values ($1,$2)", [pTagB, p3]);
+  const byTag = (
+    await as(
+      u1,
+      "select id, hashtags from public.posts where hashtags @> array['clubes']",
+    )
+  ).rows;
+  assert.equal(byTag.length, 1);
+  assert.equal(byTag[0].id, pTagA);
+  const popular = (
+    await as(
+      u1,
+      "select post_id, likes_count::int, score::int from public.get_popular_post_ids(null,'#Shirogane',5,0)",
+    )
+  ).rows;
+  assert.equal(popular[0].post_id, pTagB);
+  assert(popular[0].score >= 4);
+});
+await test("Menciones @usuario respetan privacidad y anonimato en confesiones", async () => {
+  const media = (
+    await db.query("select public.media_reserve($1,256,'image/jpeg') as m", [p1])
+  ).rows[0].m;
+  await db.query("select public.media_ready($1,$2,$3,$4)", [
+    media.id,
+    p1,
+    "images/" + media.id + ".jpg",
+    "https://images.example/" + media.id + ".jpg",
+  ]);
+  const anonPost = (
+    await as(
+      u1,
+      "select public.create_post($1,'Secreto para @persona_1 y @persona_0','Azotea','Anonymous thoughts',true) as id",
+      [media.id],
+    )
+  ).rows[0].id;
+  const p2Mentions = (
+    await as(u2, "select actor_profile_id, source_kind, post_id from public.mentions where post_id=$1", [anonPost])
+  ).rows;
+  assert.equal(p2Mentions.length, 1);
+  assert.equal(p2Mentions[0].actor_profile_id, null);
+  assert.equal(p2Mentions[0].source_kind, "post");
+  assert.equal(
+    (await as(u1, "select * from public.mentions where post_id=$1", [anonPost])).rows.length,
+    0,
+  );
+  await as(
+    u2,
+    "insert into public.post_comments(post_id,profile_id,content) values ($1,$2,'Gracias @persona_0')",
+    [anonPost, p2],
+  );
+  const p1Mentions = (
+    await as(u1, "select actor_profile_id, source_kind from public.mentions where post_id=$1", [anonPost])
+  ).rows;
+  assert.equal(p1Mentions.length, 1);
+  assert.equal(p1Mentions[0].actor_profile_id, p2);
+  assert.equal(p1Mentions[0].source_kind, "comment");
+  await denied(() =>
+    as(u2, "insert into public.mentions(mentioned_profile_id,post_id,source_kind) values ($1,$2,'post')", [p1, anonPost]),
+  );
+});
+await test("Control de sanciones: solo staff, bloquea mute/suspend y permite revocar", async () => {
+  await denied(() =>
+    as(u1, "select public.apply_sanction($1,'mute','Intento sin permisos',24)", [p2]),
+  );
+  await denied(() =>
+    as(u3, "select public.apply_sanction($1,'suspend','Auto sanción',24)", [p3]),
+  );
+  const muteId = (
+    await as(u3, "select public.apply_sanction($1,'mute','Spam en comentarios',12) as id", [p2])
+  ).rows[0].id;
+  assert.equal((await as(u2, "select public.is_muted() as m")).rows[0].m, true);
+  assert.equal((await as(u2, "select public.is_suspended() as s")).rows[0].s, false);
+  await denied(() =>
+    db.query("select public.media_reserve($1,128,'image/jpeg')", [p2]),
+  );
+  await denied(() =>
+    as(u2, "insert into public.follows(follower_id,following_id) values ($1,$2)", [p2, p3]),
+  );
+  assert((await as(u2, "select count(*)::int as c from public.posts")).rows[0].c > 0);
+  await as(u3, "select public.revoke_sanction($1)", [muteId]);
+  assert.equal((await as(u2, "select public.is_muted() as m")).rows[0].m, false);
+  const suspId = (
+    await as(u3, "select public.apply_sanction($1,'suspend','Incumplimiento grave',null) as id", [p2])
+  ).rows[0].id;
+  assert.equal((await as(u2, "select public.is_suspended() as s")).rows[0].s, true);
+  assert.equal((await as(u2, "select * from public.posts")).rows.length, 0);
+  assert.equal((await as(u1, "select * from public.sanctions where profile_id=$1", [p2])).rows.length, 0);
+  assert.equal((await as(u2, "select * from public.sanctions where profile_id=$1", [p2])).rows.length, 2);
+  await as(u3, "select public.revoke_sanction($1)", [suspId]);
+  assert.equal((await as(u2, "select public.is_suspended() as s")).rows[0].s, false);
+});
 console.log(checks + " pruebas de seguridad y comportamiento aprobadas");
 await db.close();
