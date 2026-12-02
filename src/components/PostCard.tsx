@@ -133,7 +133,9 @@ export default function PostCard({ post, me }: { post: Post; me: Profile }) {
     }
   }
   return (
-    <article className="post-card">
+    <article
+      className={"post-card" + (post.is_anonymous ? " post-anonymous" : "")}
+    >
       <header className="post-header">
         <div className="person">
           <Avatar profile={post.is_anonymous ? null : post.profiles} />
