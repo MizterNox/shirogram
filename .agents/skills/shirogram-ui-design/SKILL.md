@@ -15,7 +15,8 @@ La identidad parte de cinco familias cromáticas base, **no limitadas a colores 
 - **Lavanda (gama `#F5F3FF`, `#EDE9FE`, `#C4B5FD`, `#8B5CF6`, `#7C3AED`):** acentos, anillos de historias, confesiones anónimas, `@menciones`, insignias y estados de foco.
 
 ## Principios para futuras mejoras de diseño
-- **Identidad:** Minimalista, juvenil y elegante inspirada en Instagram, con identidad propia de Shirogane Academy y guiños discretos `🎐` sin recargar la interfaz.
+- **Identidad:** Minimalista, juvenil y elegante inspirada en Instagram, con identidad propia de Shirogane Academy mediante el emblema SVG `<ShiroMark />` y detalles discretos sin recargar la interfaz.
+- **Iconografía SVG (cero emojis):** Usa siempre iconos SVG (`lucide-react` o `<ShiroMark />`) en lugar de emojis en toda la UI.
 - **Profundidad y acabado:** Preferir gradientes sutiles, bordes translúcidos, sombras multicapa con tinte de marca y variaciones tonales del mismo color frente a bloques planos, cuidando el rendimiento y el contraste.
 - **Responsive obligatorio:**
   - Escritorio: menú lateral fijo (`.sidebar`) + columna principal centrada.

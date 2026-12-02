@@ -15,14 +15,15 @@ description: Reglas permanentes de arquitectura, diseño, seguridad, anonimato y
 - **Stack base:** React 19, Vite 7, TypeScript (`strict: true`), Tailwind CSS v4, Lucide React, React Router 7, Supabase (PostgreSQL, Auth OAuth Google/Discord, RLS, Realtime, Edge Functions) y Cloudflare (Pages, R2, Workers/Wrangler).
 - **Flexibilidad controlada:** Evita dependencias innecesarias, pero **se permite proponer o adoptar una herramienta/librería alternativa si alguna del stack actual provoca un fallo, bloqueo técnico o limitación real**, explicando brevemente el motivo antes de cambiarla.
 
-## 3. Paleta de Colores y Diseño Evolutivo
-- **Paleta oficial (fija):**
-  - Blanco: `#FFFFFF`
-  - Fondo: `#F8FAFC`
-  - Celeste: `#BAE6FD` y `#E0F2FE`
-  - Azul: `#1E3A8A` y `#2563EB`
-  - Lavanda: `#C4B5FD` y `#8B5CF6` (insignias, etiquetas de club/pandilla y acentos)
-- **Diseño en mejora continua:** El diseño visual y la UX **están abiertos a mejoras progresivas** manteniendo estética minimalista, juvenil y elegante inspirada en Instagram, con identidad propia de Shirogane Academy 🎐.
+## 3. Paleta de Colores, Iconografía SVG y Diseño Evolutivo
+- **Paleta base (dinámica con gradientes, tonos y sombras):**
+  - Blanco y superficies: `#FFFFFF` (incluyendo transparencias con `backdrop-filter`)
+  - Fondo: `#F8FAFC` (con velos radiales celeste/lavanda suaves)
+  - Celeste: gama `#F0F9FF`, `#E0F2FE`, `#BAE6FD`
+  - Azul: gama `#3B82F6`, `#2563EB`, `#1E3A8A`
+  - Lavanda: gama `#F5F3FF`, `#EDE9FE`, `#C4B5FD`, `#8B5CF6`
+- **Iconografía SVG obligatoria:** Usa siempre **iconos SVG** (`lucide-react` o componentes SVG propios como `<ShiroMark />`) en toda la interfaz; **no uses emojis** en textos visibles, botones, insignias ni encabezados.
+- **Diseño en mejora continua:** El diseño visual y la UX **están abiertos a mejoras progresivas** manteniendo estética minimalista, juvenil y elegante inspirada en Instagram, con identidad propia de Shirogane Academy.
 - **Requisitos de interfaz:** Menú lateral en escritorio + navegación inferior en móvil, contraste legible, navegación por teclado (`focus-visible`), `aria-label` accesibles y **4 estados obligatorios** en cada vista (carga, error, vacío y operación en curso).
 
 ## 4. Invariantes de Seguridad y Anonimato (Intocables)
