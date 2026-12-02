@@ -41,6 +41,7 @@ import {
 } from "./components/ui";
 import PostCard from "./components/PostCard";
 import IncidentsPanel from "./components/IncidentsPanel";
+import StoriesBar from "./components/StoriesBar";
 const postSelect = "*,profiles!posts_profile_id_fkey(*)";
 export function Feed({
   me,
@@ -48,12 +49,14 @@ export function Feed({
   hashtag = "",
   sort = "recent",
   profileId,
+  embedded = false,
 }: {
   me: Profile;
   category?: string;
   hashtag?: string;
   sort?: "recent" | "popular";
   profileId?: string;
+  embedded?: boolean;
 }) {
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
@@ -134,24 +137,29 @@ export function Feed({
     };
   }, [category, cleanTag, sort, profileId]);
   return (
-    <div className="feed-layout">
+    <div className={"feed-layout" + (embedded ? " feed-embedded" : "")}>
       <main>
-        <div className="page-heading">
-          <div>
-            <span className="eyebrow">TU DÍA EN LA ACADEMIA</span>
-            <h1>
-              Entre clases y recuerdos<span>🎐</span>
-            </h1>
-            <p>Las historias que nos hacen Shirogane.</p>
-          </div>
-          <Link to="/publish" className="new-post">
-            <ImagePlus size={18} /> Crear publicación
-          </Link>
-        </div>
-        <div className="feed-tabs">
-          <span className="active">Lo más reciente</span>
-          <Link to="/explore">Descubre la academia</Link>
-        </div>
+        {!embedded && (
+          <>
+            <div className="page-heading">
+              <div>
+                <span className="eyebrow">TU DÍA EN LA ACADEMIA</span>
+                <h1>
+                  Entre clases y recuerdos<span>🎐</span>
+                </h1>
+                <p>Las historias que nos hacen Shirogane.</p>
+              </div>
+              <Link to="/publish" className="new-post">
+                <ImagePlus size={18} /> Crear publicación
+              </Link>
+            </div>
+            <div className="feed-tabs">
+              <span className="active">Lo más reciente</span>
+              <Link to="/explore">Descubre la academia</Link>
+            </div>
+          </>
+        )}
+        {!category && !cleanTag && !profileId && <StoriesBar me={me} />}
         <ErrorBox error={error} />
         {posts.map((p) => (
           <PostCard key={p.id} post={p} me={me} />
@@ -171,7 +179,7 @@ export function Feed({
           <button onClick={() => load(!posts.length)}>Reintentar</button>
         )}
       </main>
-      <CampusAside me={me} />
+      {!embedded && <CampusAside me={me} />}
     </div>
   );
 }
@@ -265,6 +273,7 @@ export function Explore({ me }: { me: Profile }) {
   return (
     <>
       <section className="explore-tools">
+        <span className="eyebrow">EXPLORA EL CAMPUS</span>
         <h1>Encuentra tu rincón.</h1>
         <p>Personajes, clubes, hashtags oficiales y momentos populares de la academia.</p>
         <label className="search">
@@ -360,7 +369,7 @@ export function Explore({ me }: { me: Profile }) {
           </div>
         )}
       </section>
-      <Feed me={me} category={category} hashtag={hashtag} sort={sort} />
+      <Feed me={me} category={category} hashtag={hashtag} sort={sort} embedded />
     </>
   );
 }
@@ -650,13 +659,16 @@ export function ProfilePage({
               </Link>
             </div>
           ) : (
-            <button
-              className={followed ? "secondary" : ""}
-              disabled={busy}
-              onClick={follow}
-            >
-              {followed ? "Dejar de seguir" : "Seguir personaje"}
-            </button>
+            <div className="action-row">
+              <button
+                className={followed ? "secondary" : ""}
+                disabled={busy}
+                onClick={follow}
+              >
+                {followed ? "Dejar de seguir" : "Seguir personaje"}
+              </button>
+              <MessageUserButton otherId={p.id} />
+            </div>
           )}
         </div>
       </header>
@@ -776,6 +788,26 @@ export function ProfilePage({
     </main>
   );
 }
+function MessageUserButton({ otherId }: { otherId: string }) {
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
+  async function open() {
+    setBusy(true);
+    try {
+      const cid = (await result(
+        db().rpc("open_conversation", { p_other: otherId }),
+      )) as string;
+      navigate("/direct/" + cid);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <button className="secondary" disabled={busy} onClick={open}>
+      <MessageCircle size={16} /> Mensaje
+    </button>
+  );
+}
 function PostDialog({
   post,
   me,
@@ -790,15 +822,24 @@ function PostDialog({
     ref.current?.showModal();
   }, []);
   return (
-    <dialog ref={ref} onCancel={close} className="post-dialog">
-      <button
-        className="dialog-close icon-button"
-        onClick={close}
-        aria-label="Cerrar publicación"
-      >
-        <X />
-      </button>
-      <PostCard post={post} me={me} />
+    <dialog
+      ref={ref}
+      onCancel={close}
+      onClick={(e) => {
+        if (e.target === ref.current) close();
+      }}
+      className="post-dialog"
+    >
+      <div className="post-dialog-inner">
+        <button
+          className="dialog-close icon-button"
+          onClick={close}
+          aria-label="Cerrar publicación"
+        >
+          <X size={20} />
+        </button>
+        <PostCard post={post} me={me} />
+      </div>
     </dialog>
   );
 }

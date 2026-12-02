@@ -55,6 +55,43 @@ export type Post = {
   created_at: string;
   profiles: Profile | null;
 };
+export type Story = {
+  id: string;
+  profile_id: string;
+  kind: "photo" | "text" | "poll";
+  image_url: string | null;
+  caption: string;
+  bg_style: "sky" | "lavender" | "academy" | "midnight";
+  poll_question: string | null;
+  poll_options: string[] | null;
+  created_at: string;
+  expires_at: string;
+  profiles: Profile | null;
+};
+export type Conversation = {
+  id: string;
+  participant_a: string;
+  participant_b: string;
+  last_message_at: string;
+  created_at: string;
+  a: Profile | null;
+  b: Profile | null;
+};
+export type DirectMessage = {
+  id: string;
+  conversation_id: string;
+  sender_id: string;
+  content: string;
+  created_at: string;
+};
+export function storyTimeLeft(expiresAt: string, now = Date.now()) {
+  const diffMs = new Date(expiresAt).getTime() - now;
+  if (diffMs <= 0) return "Expirada";
+  const hours = Math.floor(diffMs / 3600000);
+  if (hours >= 1) return hours + " h restantes";
+  const mins = Math.max(1, Math.floor(diffMs / 60000));
+  return mins + " min restantes";
+}
 export function isReady(p: Profile | null) {
   return !!(
     p?.accepted_ic_rules &&

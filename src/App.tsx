@@ -18,6 +18,7 @@ import {
   Wind,
   Search,
   ArrowUpRight,
+  MessageSquare,
 } from "lucide-react";
 import type { Session } from "@supabase/supabase-js";
 import { configured, db, result, supabase } from "./lib/supabase";
@@ -37,6 +38,7 @@ import {
 import { IncidentAlert } from "./components/IncidentsPanel";
 import { Avatar, ErrorBox, Loading } from "./components/ui";
 import { Feed, Explore, Activity, ProfilePage, Publish, Staff } from "./pages";
+import DirectPage from "./components/DirectPage";
 export default function App() {
   const location = useLocation();
   const [session, setSession] = useState<Session | null>(null);
@@ -156,6 +158,7 @@ export default function App() {
     { to: "/", label: "Inicio", icon: Home },
     { to: "/explore", label: "Explorar", icon: Compass },
     { to: "/publish", label: "Publicar", icon: SquarePlus },
+    { to: "/direct", label: "Direct", icon: MessageSquare },
     { to: "/activity", label: "Actividad", icon: Heart },
     { to: "/u/" + profile.username, label: "Perfil", icon: UserRound },
   ];
@@ -235,6 +238,11 @@ export default function App() {
           <Route path="/" element={<Feed me={profile} />} />
           <Route path="/explore" element={<Explore me={profile} />} />
           <Route path="/publish" element={<Publish me={profile} />} />
+          <Route path="/direct" element={<DirectPage me={profile} />} />
+          <Route
+            path="/direct/:conversationId"
+            element={<DirectPage me={profile} />}
+          />
           <Route path="/activity" element={<Activity me={profile} />} />
           <Route
             path="/u/:username"
