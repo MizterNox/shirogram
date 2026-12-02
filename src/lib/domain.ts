@@ -41,6 +41,7 @@ export type Profile = {
   role: "student" | "staff" | "official";
   is_verified: boolean;
   is_featured: boolean;
+  is_news_editor?: boolean;
   accepted_ic_rules: boolean;
   rules_version: string | null;
 };
@@ -91,6 +92,89 @@ export function storyTimeLeft(expiresAt: string, now = Date.now()) {
   if (hours >= 1) return hours + " h restantes";
   const mins = Math.max(1, Math.floor(diffMs / 60000));
   return mins + " min restantes";
+}
+export const newsSections = [
+  "portada",
+  "academia",
+  "rumores",
+  "clubes",
+  "cultura",
+] as const;
+export const newsSectionLabels: Record<NewsArticle["section"], string> = {
+  portada: "Portada",
+  academia: "Academia",
+  rumores: "Rumores escolares",
+  clubes: "Clubes",
+  cultura: "Cultura y eventos",
+};
+export const yearbookCycles = [
+  "Ciclo 2026-2027",
+  "2026 · Otoño",
+  "2026 · Invierno",
+  "2026 · Primavera",
+  "2026 · Verano",
+] as const;
+export const badgePresets = [
+  { code: "espiritu_shirogane", label: "Espíritu Shirogane", icon: "sparkles" as const },
+  { code: "corresponsal_news", label: "Corresponsal News", icon: "newspaper" as const },
+  { code: "ojo_fotografico", label: "Ojo Fotográfico", icon: "camera" as const },
+  { code: "lider_club", label: "Líder de Club", icon: "crown" as const },
+  { code: "alma_comunidad", label: "Alma de la Comunidad", icon: "heart" as const },
+  { code: "merito_academico", label: "Mérito Escolar", icon: "award" as const },
+] as const;
+export type NewsArticle = {
+  id: string;
+  author_id: string;
+  title: string;
+  summary: string;
+  body: string;
+  section: "portada" | "academia" | "rumores" | "clubes" | "cultura";
+  cover_image_url: string | null;
+  is_featured: boolean;
+  is_archived: boolean;
+  created_at: string;
+  profiles: Profile | null;
+};
+export type YearbookEntry = {
+  id: string;
+  cycle: string;
+  profile_id: string;
+  image_url: string;
+  title: string;
+  quote: string;
+  created_at: string;
+  profiles: Profile | null;
+};
+export type PhotoContest = {
+  id: string;
+  title: string;
+  theme: string;
+  cycle: string;
+  status: "open" | "closed";
+  winner_entry_id: string | null;
+  created_by: string;
+  created_at: string;
+};
+export type ContestEntry = {
+  id: string;
+  contest_id: string;
+  profile_id: string;
+  image_url: string;
+  caption: string;
+  created_at: string;
+  profiles: Profile | null;
+};
+export type ProfileBadge = {
+  id: string;
+  profile_id: string;
+  code: string;
+  label: string;
+  icon: "award" | "camera" | "newspaper" | "sparkles" | "heart" | "crown";
+  note: string;
+  created_at: string;
+};
+export function canEditNews(p: Profile | null) {
+  return !!(p && (p.role === "staff" || p.role === "official" || p.is_news_editor));
 }
 export function isReady(p: Profile | null) {
   return !!(

@@ -15,6 +15,8 @@ import {
   Flame,
   Hash,
   Gavel,
+  Award,
+  Newspaper,
 } from "lucide-react";
 import { db, result, uploadImage } from "./lib/supabase";
 import {
@@ -24,10 +26,12 @@ import {
   normalizeHashtag,
   sanctionLabels,
   isSanctionActive,
+  badgePresets,
   validateImage,
   timeAgo,
   type Post,
   type Profile,
+  type ProfileBadge,
   type Sanction,
 } from "./lib/domain";
 import {
@@ -42,6 +46,7 @@ import {
 import PostCard from "./components/PostCard";
 import IncidentsPanel from "./components/IncidentsPanel";
 import StoriesBar from "./components/StoriesBar";
+import { BadgeIcon } from "./components/YearbookPage";
 const postSelect = "*,profiles!posts_profile_id_fkey(*)";
 export function Feed({
   me,
@@ -521,7 +526,7 @@ export function ProfilePage({
       if (error) throw error;
       return count || 0;
     };
-    const [posts, followers, following, mine] = await Promise.all([
+    const [posts, followers, following, mine, badges] = await Promise.all([
       count("posts", "profile_id"),
       count("follows", "following_id"),
       count("follows", "follower_id"),
@@ -532,8 +537,24 @@ export function ProfilePage({
           .eq("follower_id", me.id)
           .eq("following_id", p.id),
       ),
+      result(
+        db()
+          .from("profile_badges")
+          .select("*")
+          .eq("profile_id", p.id)
+          .is("revoked_at", null)
+          .order("created_at", { ascending: false })
+          .limit(20),
+      ),
     ]);
-    return { p, posts, followers, following, followed: mine.length > 0 };
+    return {
+      p,
+      posts,
+      followers,
+      following,
+      followed: mine.length > 0,
+      badges: badges as ProfileBadge[],
+    };
   }, [username, me.id]);
   const [limit, setLimit] = useState(24);
   useEffect(() => {
@@ -616,7 +637,7 @@ export function ProfilePage({
   if (info.error) return <ErrorBox error={info.error} />;
   if (!info.data)
     return <Empty>Este personaje aún no está en la academia.</Empty>;
-  const { p, posts, followers, following, followed } = info.data;
+  const { p, posts, followers, following, followed, badges } = info.data;
   const own = p.id === me.id;
   return (
     <main className="profile-page">
@@ -647,6 +668,16 @@ export function ProfilePage({
             {p.is_featured && (
               <span className="pill">✧ Estudiante destacado</span>
             )}
+            {p.is_news_editor && (
+              <span className="pill blue">
+                <Newspaper size={13} /> Editor News
+              </span>
+            )}
+            {badges.map((b) => (
+              <span key={b.id} className="pill badge-pill" title={b.note || b.label}>
+                <BadgeIcon icon={b.icon} /> {b.label}
+              </span>
+            ))}
           </div>
           <p className="bio">{p.bio}</p>
           {own ? (
@@ -1014,6 +1045,7 @@ export function Staff() {
   const [author, setAuthor] = useState("");
   const [term, setTerm] = useState("");
   const [sanctionTarget, setSanctionTarget] = useState<string | null>(null);
+  const [badgeTarget, setBadgeTarget] = useState<string | null>(null);
   const reports = useLoad(
     async () =>
       await result(
@@ -1122,6 +1154,51 @@ export function Staff() {
       setBusy(false);
     }
   }
+  async function toggleNewsEditor(profileId: string, nextValue: boolean) {
+    setBusy(true);
+    setError(undefined);
+    try {
+      await result(
+        db().rpc("set_news_editor", { p_profile: profileId, p_value: nextValue }),
+      );
+      people.reload();
+      logs.reload();
+    } catch (err) {
+      setError(err);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function grantBadge(
+    profileId: string,
+    e: React.FormEvent<HTMLFormElement>,
+  ) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const presetCode = String(f.get("preset") || badgePresets[0].code);
+    const preset =
+      badgePresets.find((b) => b.code === presetCode) || badgePresets[0];
+    const note = String(f.get("note") || "").trim();
+    setBusy(true);
+    setError(undefined);
+    try {
+      await result(
+        db().rpc("award_badge", {
+          p_profile: profileId,
+          p_code: preset.code,
+          p_label: preset.label,
+          p_icon: preset.icon,
+          p_note: note,
+        }),
+      );
+      setBadgeTarget(null);
+      logs.reload();
+    } catch (err) {
+      setError(err);
+    } finally {
+      setBusy(false);
+    }
+  }
   async function identify(id: string) {
     try {
       const profileId = await result(db().rpc("staff_author", { p_post: id }));
@@ -1221,6 +1298,26 @@ export function Staff() {
                   {p.is_featured ? "Quitar destacado" : "Destacar"}
                 </button>
               )}
+              {p.role === "student" && (
+                <button
+                  className="secondary"
+                  disabled={busy}
+                  onClick={() => toggleNewsEditor(p.id, !p.is_news_editor)}
+                >
+                  <Newspaper size={14} />{" "}
+                  {p.is_news_editor ? "Quitar editor" : "Editor News"}
+                </button>
+              )}
+              <button
+                className="secondary"
+                disabled={busy}
+                onClick={() =>
+                  setBadgeTarget(badgeTarget === p.id ? null : p.id)
+                }
+              >
+                <Award size={14} />{" "}
+                {badgeTarget === p.id ? "Cerrar" : "Insignia"}
+              </button>
               {p.role !== "staff" && (
                 <button
                   className="danger"
@@ -1235,6 +1332,34 @@ export function Staff() {
               )}
             </div>
           </div>
+          {badgeTarget === p.id && (
+            <form
+              className="report-form"
+              onSubmit={(e) => grantBadge(p.id, e)}
+            >
+              <div className="form-row">
+                <label>
+                  Insignia IC
+                  <select name="preset" defaultValue={badgePresets[0].code}>
+                    {badgePresets.map((b) => (
+                      <option key={b.code} value={b.code}>
+                        {b.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Nota (opcional)
+                  <input
+                    name="note"
+                    maxLength={160}
+                    placeholder="Motivo del reconocimiento IC"
+                  />
+                </label>
+              </div>
+              <button disabled={busy}>Otorgar insignia</button>
+            </form>
+          )}
           {sanctionTarget === p.id && (
             <form
               className="report-form"

@@ -19,6 +19,8 @@ import {
   Search,
   ArrowUpRight,
   MessageSquare,
+  Newspaper,
+  BookOpen,
 } from "lucide-react";
 import type { Session } from "@supabase/supabase-js";
 import { configured, db, result, supabase } from "./lib/supabase";
@@ -39,6 +41,8 @@ import { IncidentAlert } from "./components/IncidentsPanel";
 import { Avatar, ErrorBox, Loading } from "./components/ui";
 import { Feed, Explore, Activity, ProfilePage, Publish, Staff } from "./pages";
 import DirectPage from "./components/DirectPage";
+import NewsPage from "./components/NewsPage";
+import YearbookPage from "./components/YearbookPage";
 export default function App() {
   const location = useLocation();
   const [session, setSession] = useState<Session | null>(null);
@@ -175,6 +179,14 @@ export default function App() {
               <span>{label}</span>
             </NavLink>
           ))}
+          <NavLink to="/news">
+            <Newspaper size={22} />
+            <span>Shirogane News</span>
+          </NavLink>
+          <NavLink to="/yearbook">
+            <BookOpen size={22} />
+            <span>Anuario</span>
+          </NavLink>
           {profile.role === "staff" && (
             <NavLink to="/staff">
               <ShieldCheck />
@@ -223,6 +235,12 @@ export default function App() {
           <Link to="/" className="brand">
             shirogram 🎐
           </Link>
+          <Link to="/news" aria-label="Shirogane News">
+            <Newspaper size={20} />
+          </Link>
+          <Link to="/yearbook" aria-label="Anuario">
+            <BookOpen size={20} />
+          </Link>
           <Link to="/explore" aria-label="Buscar">
             <Search />
           </Link>
@@ -243,6 +261,8 @@ export default function App() {
             path="/direct/:conversationId"
             element={<DirectPage me={profile} />}
           />
+          <Route path="/news" element={<NewsPage me={profile} />} />
+          <Route path="/yearbook" element={<YearbookPage me={profile} />} />
           <Route path="/activity" element={<Activity me={profile} />} />
           <Route
             path="/u/:username"
