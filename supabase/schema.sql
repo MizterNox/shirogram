@@ -537,3 +537,70 @@ grant select,insert on public.direct_messages to authenticated;
 create policy conversations_read on public.conversations for select to authenticated using (public.is_ready() and not public.is_suspended() and (participant_a=public.my_profile_id() or participant_b=public.my_profile_id()));
 create policy direct_messages_read on public.direct_messages for select to authenticated using (public.is_ready() and not public.is_suspended() and exists(select 1 from public.conversations c where c.id=conversation_id and (c.participant_a=public.my_profile_id() or c.participant_b=public.my_profile_id())));
 create policy direct_messages_add on public.direct_messages for insert to authenticated with check (public.is_ready() and not public.is_muted() and sender_id=public.my_profile_id() and exists(select 1 from public.conversations c where c.id=conversation_id and (c.participant_a=public.my_profile_id() or c.participant_b=public.my_profile_id())));
+
+
+-- Fase 4: Shirogane News, Anuario Digital, Concursos Fotográficos e Insignias IC.
+-- Ver migración completa en supabase/migrations/20261202000300_phase4_news_yearbook_reputation.sql
+alter table public.profiles add column if not exists is_news_editor boolean not null default false;
+create table if not exists public.news_articles(
+ id uuid primary key default gen_random_uuid(),
+ author_id uuid not null references public.profiles(id) on delete cascade,
+ title text not null check (length(trim(title)) between 4 and 120),
+ summary text not null default '' check (length(summary)<=280),
+ body text not null check (length(trim(body)) between 20 and 8000),
+ section text not null check (section in ('portada','academia','rumores','clubes','cultura')),
+ cover_image_url text, is_featured boolean not null default false, is_archived boolean not null default false,
+ created_at timestamptz not null default now()
+);
+create table if not exists private.news_media(article_id uuid primary key references public.news_articles(id) on delete cascade,media_id uuid not null unique references private.media(id));
+create table if not exists public.yearbook_entries(
+ id uuid primary key default gen_random_uuid(),
+ cycle text not null check (length(trim(cycle)) between 4 and 40),
+ profile_id uuid not null references public.profiles(id) on delete cascade,
+ image_url text not null, title text not null check (length(trim(title)) between 2 and 80),
+ quote text not null default '' check (length(quote)<=220), is_archived boolean not null default false,
+ created_at timestamptz not null default now()
+);
+create table if not exists private.yearbook_media(entry_id uuid primary key references public.yearbook_entries(id) on delete cascade,media_id uuid not null unique references private.media(id));
+create table if not exists public.photo_contests(
+ id uuid primary key default gen_random_uuid(),
+ title text not null check (length(trim(title)) between 4 and 100),
+ theme text not null check (length(trim(theme)) between 4 and 240),
+ cycle text not null check (length(trim(cycle)) between 4 and 40),
+ status text not null default 'open' check (status in ('open','closed')),
+ winner_entry_id uuid, created_by uuid not null references public.profiles(id),
+ created_at timestamptz not null default now()
+);
+create table if not exists public.contest_entries(
+ id uuid primary key default gen_random_uuid(),
+ contest_id uuid not null references public.photo_contests(id) on delete cascade,
+ profile_id uuid not null references public.profiles(id) on delete cascade,
+ image_url text not null, caption text not null default '' check (length(caption)<=200),
+ created_at timestamptz not null default now(), unique(contest_id,profile_id)
+);
+create table if not exists private.contest_media(entry_id uuid primary key references public.contest_entries(id) on delete cascade,media_id uuid not null unique references private.media(id));
+create table if not exists public.contest_votes(
+ contest_id uuid not null references public.photo_contests(id) on delete cascade,
+ entry_id uuid not null references public.contest_entries(id) on delete cascade,
+ profile_id uuid not null references public.profiles(id) on delete cascade,
+ created_at timestamptz not null default now(), primary key(contest_id,profile_id)
+);
+create table if not exists public.profile_badges(
+ id uuid primary key default gen_random_uuid(),
+ profile_id uuid not null references public.profiles(id) on delete cascade,
+ code text not null check (code ~ '^[a-z0-9_]{2,32}$'),
+ label text not null check (length(trim(label)) between 2 and 48),
+ icon text not null default 'award' check (icon in ('award','camera','newspaper','sparkles','heart','crown')),
+ awarded_by uuid references public.profiles(id),
+ note text not null default '' check (length(note)<=160),
+ revoked_at timestamptz, created_at timestamptz not null default now()
+);
+alter table public.news_articles enable row level security;
+alter table private.news_media enable row level security;
+alter table public.yearbook_entries enable row level security;
+alter table private.yearbook_media enable row level security;
+alter table public.photo_contests enable row level security;
+alter table public.contest_entries enable row level security;
+alter table private.contest_media enable row level security;
+alter table public.contest_votes enable row level security;
+alter table public.profile_badges enable row level security;
