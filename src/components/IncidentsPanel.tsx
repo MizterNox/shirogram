@@ -57,6 +57,8 @@ export default function IncidentsPanel() {
   const [search, setSearch] = useState("");
   const [error, setError] = useState<unknown>();
   const [testing, setTesting] = useState(false);
+  const [mailBusy, setMailBusy] = useState(false);
+  const [mailStatus, setMailStatus] = useState("");
   const rows = useLoad(async () => {
     const { data, error } = await db().rpc("list_incidents", {
       p_status: filter,
@@ -86,6 +88,53 @@ export default function IncidentsPanel() {
       setTesting(false);
     }
   }
+  async function testMail() {
+    setMailBusy(true);
+    setMailStatus("");
+    setError(undefined);
+    try {
+      const {
+        data: { session },
+      } = await db().auth.getSession();
+      if (!session) throw new Error("Inicia sesión para probar el correo.");
+      const response = await fetch(
+        import.meta.env.VITE_SUPABASE_URL + "/functions/v1/incident-mail",
+        {
+          method: "POST",
+          headers: {
+            Authorization: "Bearer " + session.access_token,
+            apikey: import.meta.env.VITE_SUPABASE_ANON_KEY,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ action: "test" }),
+        },
+      );
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || data.status === "failed") {
+        throw new Error(
+          data.code
+            ? "Error al enviar correo de prueba (" + data.code + ")."
+            : data.error || "No se pudo enviar el correo de prueba.",
+        );
+      }
+      if (data.status === "disabled") {
+        setMailStatus(
+          data.error ||
+            "Envío desactivado: revisa INCIDENT_MAIL_ENABLED y RESEND_API_KEY.",
+        );
+      } else {
+        setMailStatus(
+          "Correo de prueba aceptado por Resend (ID: " +
+            (data.providerId || "ok") +
+            "). Revisa tu bandeja.",
+        );
+      }
+    } catch (e) {
+      setError(e);
+    } finally {
+      setMailBusy(false);
+    }
+  }
   return (
     <section className="incidents-panel" aria-label="Incidencias técnicas">
       <h2>Incidencias técnicas</h2>
@@ -94,9 +143,9 @@ export default function IncidentsPanel() {
         segundos.
       </p>
       <p className="hint">
-        El correo todavía no está configurado. Los registros se conservan 30
-        días. No se recopilan mensajes originales, fotos, credenciales ni
-        contenido de confesiones.
+        Resúmenes horarios por correo mediante Resend (máx. 1 por hora). Los
+        registros se conservan 30 días. No se recopilan mensajes originales,
+        fotos, credenciales ni contenido de confesiones.
       </p>
       <div className="form-row">
         <label>
@@ -132,7 +181,19 @@ export default function IncidentsPanel() {
         >
           {testing ? "Comprobando…" : "Comprobar registro"}
         </button>
+        <button
+          className="secondary"
+          disabled={mailBusy}
+          onClick={() => void testMail()}
+        >
+          {mailBusy ? "Enviando prueba…" : "Probar correo Resend"}
+        </button>
       </div>
+      {mailStatus && (
+        <p className="success" role="status">
+          {mailStatus}
+        </p>
+      )}
       <ErrorBox error={error || rows.error} />
       {rows.loading && !rows.data ? (
         <Loading />

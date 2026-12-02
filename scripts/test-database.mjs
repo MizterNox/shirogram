@@ -861,5 +861,64 @@ await test("Anuario, concursos fotográficos e insignias IC con permisos en serv
     0,
   );
 });
+await db.exec(
+  await readFile(
+    new URL(
+      "../supabase/migrations/20261202000400_incident_email_queue.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  ),
+);
+await test("Correo de incidencias (Resend): solo backend, ticket único y snapshot inmutable", async () => {
+  await denied(() => as(u1, "select public.incident_mail_claim()"));
+  await denied(() => as(u3, "select public.incident_mail_claim()"));
+  const token = "a".repeat(64);
+  await db.query(
+    "insert into private.incident_mail_tickets(token_hash,expires_at) values (sha256(convert_to($1,'UTF8')),now()+interval '5 minutes')",
+    [token],
+  );
+  assert.equal(
+    (await db.query("select public.incident_mail_authorize($1) as ok", [token]))
+      .rows[0].ok,
+    true,
+  );
+  assert.equal(
+    (await db.query("select public.incident_mail_authorize($1) as ok", [token]))
+      .rows[0].ok,
+    false,
+  );
+  const digest = (await db.query("select public.incident_mail_claim() as d"))
+    .rows[0].d;
+  assert(digest && digest.id && Array.isArray(digest.incidents));
+  assert(digest.incidents.every((item) => item.kind !== "test"));
+  assert.equal(
+    (await db.query("select public.incident_mail_claim() as d")).rows[0].d,
+    null,
+  );
+  await db.query(
+    "select public.incident_mail_finish($1,'failed',null,'MAIL_HTTP_500',true)",
+    [digest.id],
+  );
+  await db.query(
+    "update private.incident_digests set next_retry_at = now() - interval '1 minute' where id=$1",
+    [digest.id],
+  );
+  const retried = (await db.query("select public.incident_mail_claim() as d"))
+    .rows[0].d;
+  assert.equal(retried.id, digest.id);
+  await db.query(
+    "select public.incident_mail_finish($1,'sent','11111111-1111-4111-8111-111111111111',null,false)",
+    [digest.id],
+  );
+  assert.equal(
+    (
+      await db.query("select status from private.incident_digests where id=$1", [
+        digest.id,
+      ])
+    ).rows[0].status,
+    "sent",
+  );
+});
 console.log(checks + " pruebas de seguridad y comportamiento aprobadas");
 await db.close();

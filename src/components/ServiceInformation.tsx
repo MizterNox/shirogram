@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { ShiroMark } from "./ui";
 
 const contact = "jaredvalerio2006@gmail.com";
 
@@ -16,12 +17,12 @@ export function ServiceInformation({ kind }: { kind: "privacy" | "terms" }) {
   const privacy = kind === "privacy";
   return (
     <main className="auth-card rules-page service-information">
-      <Link className="brand" to="/">
-        shirogram 🎐
+      <Link className="brand brand-inline" to="/">
+        shirogram <ShiroMark size={22} />
       </Link>
       <p className="eyebrow">SHIROGANE ACADEMY</p>
       <h1>{privacy ? "Política de privacidad" : "Condiciones de uso"}</h1>
-      <p className="hint">Actualización: 28 de noviembre de 2026.</p>
+      <p className="hint">Actualización: 2 de diciembre de 2026.</p>
       {privacy ? <PrivacyContent /> : <TermsContent />}
       <section aria-labelledby="service-contact">
         <h2 id="service-contact">Contacto y solicitudes</h2>
@@ -103,10 +104,13 @@ function PrivacyContent() {
       <section>
         <h2>Servicios que intervienen</h2>
         <p>
-          Utilizamos Supabase para cuentas y base de datos, y Cloudflare para
-          alojar la web y las imágenes. Google o Discord intervienen según el
-          acceso elegido. Esos proveedores también pueden tratar datos técnicos
-          de conexión, como la dirección IP, conforme a sus propias políticas.
+          Utilizamos Supabase para cuentas y base de datos, Cloudflare para
+          alojar la web y las imágenes, y Resend para enviar resúmenes técnicos
+          de incidencias a la administración (únicamente metadatos técnicos, sin
+          contenido de publicaciones, mensajes ni confesiones). Google o Discord
+          intervienen según el acceso elegido. Esos proveedores también pueden
+          tratar datos técnicos de conexión, como la dirección IP, conforme a
+          sus propias políticas.
         </p>
         <p>
           El navegador conserva la sesión en almacenamiento local para mantener
