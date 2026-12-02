@@ -1,0 +1,75 @@
+# Roadmap de Desarrollo · SHIROGRAM (Shirogane Academy · Student Network) 🎐
+
+Documento maestro de fases acordadas con el cliente y seguimiento de validaciones.
+**Regla de seguimiento:** cada vez que se complete un punto de cualquier fase, se debe **actualizar el porcentaje de esa fase y el avance global** en esta tabla. Al validar el cierre de una fase, se registra aquí el **alcance realizado** listo para entregar al cliente.
+
+> **Nota sobre correos (Resend):** El código base de envío de incidencias con Resend ya existe (`supabase/functions/_shared/incident-email.ts`), pero su conexión queda pospuesta hasta que se priorice en una etapa posterior.
+
+## Resumen de avance
+
+| Fase | Estado | Progreso |
+| :--- | :--- | :---: |
+| **Fase 1 — Lanzamiento Base / MVP** | ✅ Completada y publicada | **100%** (5/5) |
+| **Fase 2 — Comunidad y Control Administrativo** | 🟡 Implementada en local *(pendiente migración en Supabase y validación)* | **90%** (8/8 código · falta validación en producción) |
+| **Fase 3 — Tiempo Real y Vida Diaria** | ⬜ Pendiente | **0%** (0/2) |
+| **Fase 4 — Expansión Especial de la Academia** | ⬜ Pendiente | **0%** (0/3) |
+| **Avance global del proyecto** | 🚧 En desarrollo | **48%** |
+
+---
+
+## Fase 1 — Lanzamiento Base / MVP (100%)
+**Estado:** ✅ Completada y publicada (`https://shirogram.pages.dev`)
+
+- [x] Acceso y seguridad: OAuth con Discord y Google (Google en producción), aceptación obligatoria de normas IC/OOC v2.
+- [x] Perfiles de estudiante: ficha IC con foto, nombre, biografía, edad IC, curso, club, pandilla e insignia de cuenta verificada.
+- [x] Inicio y publicaciones: feed minimalista (blanco, celeste, azul y lavanda), subida real a R2 vía Edge Function + Worker, descripciones con `#hashtags`, categorías temáticas y modo de Confesión Anónima.
+- [x] Interacción y moderación base: likes Realtime, comentarios IC, seguidores, eliminación de contenido por staff y Estudiante de la Semana.
+- [x] Entregable en línea conectado a base de datos real.
+
+*(Pendiente técnico menor a futuro: dominio propio para imágenes en producción en lugar de `workers.dev`/`r2.dev` cuando el cliente cuente con dominio).*
+
+---
+
+## Fase 2 — Comunidad y Control Administrativo (90%)
+**Estado:** 🟡 Código y pruebas locales completos — **pendiente aplicar migración en Supabase hospedado y validación del usuario**
+
+### Implementado previamente
+- [x] Buscador de estudiantes por nombre y `@username` en Explorar.
+- [x] Filtro por categoría en Explorar.
+- [x] Lista base de Actividad (likes, comentarios y nuevos seguidores) sin revelar autoría anónima.
+- [x] Panel Staff con reportes, consulta privada de autoría en confesiones anónimas, gestión de verificación y registro de incidencias técnicas.
+
+### Implementado en el cierre de Fase 2
+- [x] **Explorar — Filtro por `#hashtags` oficiales de la academia:** chips de hashtags oficiales, búsqueda/filtro por hashtag, índice GIN en `posts.hashtags` y `#hashtags` clickeables en publicaciones.
+- [x] **Explorar — Vitrina de publicaciones populares:** pestaña «Populares» respaldada por RPC `get_popular_post_ids()` con respeto estricto al anonimato.
+- [x] **Actividad — Tiempo real y menciones `@usuario`:** tabla `public.mentions` con triggers automáticos (sin revelar autoría en confesiones anónimas), `@menciones` clickeables y actualizaciones en vivo vía Supabase Realtime.
+- [x] **Panel Staff — Control de sanciones:** advertencias (`warning`), silencio (`mute`) y suspensión (`suspend`) con enforcement en RLS/RPCs, revocación y auditoría en `moderation_log`.
+
+### Pendiente para llegar al 100% de Fase 2
+- [ ] Aplicar migración `20261202000100_phase2_community_sanctions.sql` en Supabase hospedado y validación final del usuario.
+
+### Alcance realizado (se completa tras validación del usuario)
+- *Pendiente de validación.*
+
+---
+
+## Fase 3 — Tiempo Real y Vida Diaria (0%)
+**Estado:** ⬜ Pendiente
+
+- [ ] **Shirogram Stories:** historias temporales de 24 horas con fotos, frases y encuestas rápidas, almacenamiento y limpieza automática en R2.
+- [ ] **Shirogram Direct:** mensajería privada IC entre personajes con entrega en tiempo real (Supabase Realtime) y RLS estricto entre participantes.
+
+### Alcance realizado (se completa tras validación del usuario)
+- *Pendiente.*
+
+---
+
+## Fase 4 — Expansión Especial de la Academia (0%) *(A futuro / por temporada)*
+**Estado:** ⬜ Pendiente
+
+- [ ] **Shirogane News:** periódico digital administrado por estudiantes/editores autorizados con noticias y rumores escolares.
+- [ ] **Anuario Digital y Reputación Social:** galerías por ciclo escolar, concursos fotográficos e insignias de reconocimiento por participación IC.
+- [ ] **Correo de incidencias (Resend):** configuración final de envío automático si se decide activar.
+
+### Alcance realizado (se completa tras validación del usuario)
+- *Pendiente.*
