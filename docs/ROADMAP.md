@@ -26,6 +26,13 @@ Documento maestro de fases acordadas con el cliente y seguimiento de validacione
 - [x] Interacción y moderación base: likes Realtime, comentarios IC, seguidores, eliminación de contenido por staff y Estudiante de la Semana.
 - [x] Entregable en línea conectado a base de datos real.
 
+### Alcance realizado (entregable al cliente — validado)
+- **Acceso y Seguridad:** inicio de sesión real con **Discord y Google** (en producción), onboarding obligatorio del personaje y aceptación versionada de las normas oficiales IC/OOC de Shirogane Academy (bloqueando el acceso social en servidor hasta completar el registro).
+- **Perfiles de Estudiante:** ficha completa del personaje con foto de perfil verificada, nombre, `@usuario` único, biografía, edad IC, curso, club, pandilla, contadores de publicaciones/seguidores/seguidos, edición de campos propios e insignia de cuenta verificada para departamentos escolares.
+- **Inicio y Publicaciones:** feed principal con identidad visual minimalista de Shirogane Academy (blanco, celeste, azul y detalles lavanda), navegación adaptada a escritorio (menú lateral) y móvil (barra inferior), subida de fotografías reales con validación/saneamiento automático en la nube (Cloudflare R2 + Edge Function + Worker), descripciones con `#hashtags`, las 9 categorías temáticas de la academia y modo de **Confesión Anónima 🎐** con separación real de autoría en base de datos.
+- **Interacción y Moderación Base:** sistema de likes en tiempo real, comentarios IC, seguir/dejar de seguir personajes, tarjeta del **Estudiante de la Semana** y herramientas base para que el Staff elimine publicaciones fuera de lugar o destaque a un estudiante.
+- **Entregable en línea:** aplicación publicada en `https://shirogram.pages.dev` (Cloudflare Pages) conectada a base de datos PostgreSQL real (Supabase) con seguridad por filas (RLS) y limpieza automática de imágenes.
+
 *(Pendiente técnico menor a futuro: dominio propio para imágenes en producción en lugar de `workers.dev`/`r2.dev` cuando el cliente cuente con dominio).*
 
 ---
