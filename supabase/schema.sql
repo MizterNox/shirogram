@@ -475,3 +475,65 @@ do $$ begin
   if not exists (select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='mentions') then alter publication supabase_realtime add table public.mentions; end if;
  end if;
 end $$;
+
+
+-- Fase 3: Shirogram Stories (24h) y Shirogram Direct (mensajería privada IC).
+-- Ver migración completa en supabase/migrations/20261202000200_phase3_stories_direct.sql
+create table if not exists public.stories (
+ id uuid primary key default gen_random_uuid(),
+ profile_id uuid not null references public.profiles(id) on delete cascade,
+ kind text not null check (kind in ('photo','text','poll')),
+ image_url text, caption text not null default '' check (length(caption)<=300),
+ bg_style text not null default 'sky' check (bg_style in ('sky','lavender','academy','midnight')),
+ poll_question text check (poll_question is null or length(trim(poll_question)) between 3 and 140),
+ poll_options text[] check (poll_options is null or (cardinality(poll_options) between 2 and 4)),
+ created_at timestamptz not null default now(),
+ expires_at timestamptz not null default (now()+interval '24 hours'),
+ check ((kind='photo' and image_url is not null) or (kind='text' and length(trim(caption))>=1) or (kind='poll' and poll_question is not null and poll_options is not null))
+);
+create index if not exists stories_active_idx on public.stories(expires_at desc,created_at desc);
+create index if not exists stories_profile_idx on public.stories(profile_id,expires_at desc);
+create table if not exists private.story_media(story_id uuid primary key references public.stories(id) on delete cascade,media_id uuid not null unique references private.media(id));
+create table if not exists public.story_poll_votes(story_id uuid not null references public.stories(id) on delete cascade,profile_id uuid not null references public.profiles(id) on delete cascade,option_index smallint not null check (option_index between 0 and 3),created_at timestamptz not null default now(),primary key(story_id,profile_id));
+create index if not exists story_poll_votes_story_idx on public.story_poll_votes(story_id);
+create table if not exists public.story_views(story_id uuid not null references public.stories(id) on delete cascade,profile_id uuid not null references public.profiles(id) on delete cascade,viewed_at timestamptz not null default now(),primary key(story_id,profile_id));
+create index if not exists story_views_story_idx on public.story_views(story_id);
+alter table public.stories enable row level security;
+alter table private.story_media enable row level security;
+alter table public.story_poll_votes enable row level security;
+alter table public.story_views enable row level security;
+revoke all on public.stories,public.story_poll_votes,public.story_views from public,anon,authenticated;
+revoke all on private.story_media from public,anon,authenticated;
+grant select on public.stories,public.story_poll_votes to authenticated;
+grant select,insert on public.story_views to authenticated;
+create policy stories_read on public.stories for select to authenticated using (public.is_ready() and not public.is_suspended() and expires_at>now());
+create policy story_votes_read on public.story_poll_votes for select to authenticated using (public.is_ready() and not public.is_suspended() and exists(select 1 from public.stories s where s.id=story_id and s.expires_at>now()));
+create policy story_views_read on public.story_views for select to authenticated using (public.is_ready() and not public.is_suspended() and (profile_id=public.my_profile_id() or exists(select 1 from public.stories s where s.id=story_id and s.profile_id=public.my_profile_id())));
+create policy story_views_add on public.story_views for insert to authenticated with check (public.is_ready() and not public.is_suspended() and profile_id=public.my_profile_id() and exists(select 1 from public.stories s where s.id=story_id and s.expires_at>now()));
+
+create table if not exists public.conversations(
+ id uuid primary key default gen_random_uuid(),
+ participant_a uuid not null references public.profiles(id) on delete cascade,
+ participant_b uuid not null references public.profiles(id) on delete cascade,
+ last_message_at timestamptz not null default now(),
+ created_at timestamptz not null default now(),
+ check (participant_a<participant_b), unique(participant_a,participant_b)
+);
+create index if not exists conversations_a_idx on public.conversations(participant_a,last_message_at desc);
+create index if not exists conversations_b_idx on public.conversations(participant_b,last_message_at desc);
+create table if not exists public.direct_messages(
+ id uuid primary key default gen_random_uuid(),
+ conversation_id uuid not null references public.conversations(id) on delete cascade,
+ sender_id uuid not null references public.profiles(id) on delete cascade,
+ content text not null check (length(trim(content)) between 1 and 1000),
+ created_at timestamptz not null default now()
+);
+create index if not exists direct_messages_conv_created on public.direct_messages(conversation_id,created_at desc);
+alter table public.conversations enable row level security;
+alter table public.direct_messages enable row level security;
+revoke all on public.conversations,public.direct_messages from public,anon,authenticated;
+grant select on public.conversations to authenticated;
+grant select,insert on public.direct_messages to authenticated;
+create policy conversations_read on public.conversations for select to authenticated using (public.is_ready() and not public.is_suspended() and (participant_a=public.my_profile_id() or participant_b=public.my_profile_id()));
+create policy direct_messages_read on public.direct_messages for select to authenticated using (public.is_ready() and not public.is_suspended() and exists(select 1 from public.conversations c where c.id=conversation_id and (c.participant_a=public.my_profile_id() or c.participant_b=public.my_profile_id())));
+create policy direct_messages_add on public.direct_messages for insert to authenticated with check (public.is_ready() and not public.is_muted() and sender_id=public.my_profile_id() and exists(select 1 from public.conversations c where c.id=conversation_id and (c.participant_a=public.my_profile_id() or c.participant_b=public.my_profile_id())));
