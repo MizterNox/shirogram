@@ -11,9 +11,9 @@ Documento maestro de fases acordadas con el cliente y seguimiento de validacione
 | :--- | :--- | :---: |
 | **Fase 1 — Lanzamiento Base / MVP** | ✅ Completada y publicada | **100%** (5/5) |
 | **Fase 2 — Comunidad y Control Administrativo** | ✅ Completada y validada en producción | **100%** (9/9) |
-| **Fase 3 — Tiempo Real y Vida Diaria** | ⬜ Pendiente | **0%** (0/2) |
+| **Fase 3 — Tiempo Real y Vida Diaria** | 🟡 Implementada en local *(pendiente migración en Supabase y validación)* | **90%** (2/2 código · falta validación en producción) |
 | **Fase 4 — Expansión Especial de la Academia** | ⬜ Pendiente | **0%** (0/3) |
-| **Avance global del proyecto** | 🚧 En desarrollo | **50%** |
+| **Avance global del proyecto** | 🚧 En desarrollo | **73%** |
 
 ---
 
@@ -60,14 +60,15 @@ Documento maestro de fases acordadas con el cliente y seguimiento de validacione
 
 ---
 
-## Fase 3 — Tiempo Real y Vida Diaria (0%)
-**Estado:** ⬜ Pendiente
+## Fase 3 — Tiempo Real y Vida Diaria (90%)
+**Estado:** 🟡 Código y pruebas locales completos — **pendiente aplicar migración en Supabase hospedado, subir cambios y validación del usuario**
 
-- [ ] **Shirogram Stories:** historias temporales de 24 horas con fotos, frases y encuestas rápidas, almacenamiento y limpieza automática en R2.
-- [ ] **Shirogram Direct:** mensajería privada IC entre personajes con entrega en tiempo real (Supabase Realtime) y RLS estricto entre participantes.
+- [x] **Shirogram Stories:** historias temporales de 24 horas con fotos (R2), frases y encuestas rápidas (2–4 opciones con votación en vivo), vistas para el autor, borrado por autor/staff y limpieza automática en R2 al expirar.
+- [x] **Shirogram Direct:** mensajería privada IC 1 a 1 entre personajes con entrega en tiempo real (Supabase Realtime), aislamiento estricto por RLS entre participantes, buscador de personajes y acceso directo desde perfiles.
+- [ ] Aplicar migración `20261202000200_phase3_stories_direct.sql` en Supabase hospedado, desplegar y validación final del usuario.
 
 ### Alcance realizado (se completa tras validación del usuario)
-- *Pendiente.*
+- *Pendiente de validación.*
 
 ---
 
