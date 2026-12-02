@@ -5,16 +5,18 @@ description: Guía de interfaz, paleta oficial y mejoras progresivas de diseño 
 
 # Diseño y Evolución UX/UI · SHIROGRAM 🎐
 
-## Paleta oficial (mantener)
-- **Blanco:** `#FFFFFF` (tarjetas, barra lateral, superficies limpias)
-- **Fondo:** `#F8FAFC` (lienzo principal)
-- **Celeste:** `#BAE6FD` y `#E0F2FE` (destacados suaves, estados activos, pills secundarias)
-- **Azul:** `#1E3A8A` y `#2563EB` (marca, encabezados, enlaces y acciones primarias)
-- **Lavanda:** `#C4B5FD` y `#8B5CF6` (insignias, etiquetas de club/pandilla, `@menciones`, estados de foco)
+## Paleta base y uso dinámico (gradientes, tonos y sombras)
+La identidad parte de cinco familias cromáticas base, **no limitadas a colores sólidos planos**: se deben combinar con **gradientes suaves, variaciones tonales (claro/medio/profundo), transparencias y sombras con tinte azul/lavanda** manteniendo siempre contraste legible:
+
+- **Blanco y superficies (`#FFFFFF`, `rgba(255,255,255,0.88)`):** tarjetas, barra lateral y superficies translúcidas con `backdrop-filter`.
+- **Fondo y lienzo (`#F8FAFC` con velos radiales suaves):** lienzo principal con sutiles destellos celeste/lavanda sin recargar la lectura.
+- **Celeste (gama `#F0F9FF`, `#E0F2FE`, `#BAE6FD`, `#7DD3FC`):** gradientes suaves en estados activos, fondos de carga, pills secundarias y brillos de enfoque.
+- **Azul (gama `#3B82F6`, `#2563EB`, `#1D4ED8`, `#1E3A8A`):** gradientes direccionales en acciones primarias, marca, encabezados y sombras coloreadas (`rgba(37, 99, 235, 0.22)`).
+- **Lavanda (gama `#F5F3FF`, `#EDE9FE`, `#C4B5FD`, `#8B5CF6`, `#7C3AED`):** acentos, anillos de historias, confesiones anónimas, `@menciones`, insignias y estados de foco.
 
 ## Principios para futuras mejoras de diseño
 - **Identidad:** Minimalista, juvenil y elegante inspirada en Instagram, con identidad propia de Shirogane Academy y guiños discretos `🎐` sin recargar la interfaz.
-- **Evolución abierta:** Puedes proponer mejoras visuales (microinteracciones, espaciado, jerarquía tipográfica, tarjetas más limpias, transiciones suaves) siempre respetando la paleta oficial y el rendimiento.
+- **Profundidad y acabado:** Preferir gradientes sutiles, bordes translúcidos, sombras multicapa con tinte de marca y variaciones tonales del mismo color frente a bloques planos, cuidando el rendimiento y el contraste.
 - **Responsive obligatorio:**
   - Escritorio: menú lateral fijo (`.sidebar`) + columna principal centrada.
   - Móvil: cabecera compacta + barra de navegación inferior (`.mobile-nav`) sin desbordamiento horizontal (`390×844` mínimo verificado).
