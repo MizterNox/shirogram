@@ -12,8 +12,8 @@ Documento maestro de fases acordadas con el cliente y seguimiento de validacione
 | **Fase 1 — Lanzamiento Base / MVP** | ✅ Completada y publicada | **100%** (5/5) |
 | **Fase 2 — Comunidad y Control Administrativo** | ✅ Completada y validada en producción | **100%** (9/9) |
 | **Fase 3 — Tiempo Real y Vida Diaria** | ✅ Completada y validada en producción | **100%** (3/3) |
-| **Fase 4 — Expansión Especial de la Academia** | 🟡 Implementada en local *(Resend diferido · pendiente migración en Supabase y validación)* | **90%** (2/2 núcleo · falta validación en producción) |
-| **Avance global del proyecto** | 🚧 Casi completo | **95%** |
+| **Fase 4 — Expansión Especial de la Academia** | ✅ Completada y validada en producción *(Resend opcional diferido)* | **100%** (3/3) |
+| **Avance global del proyecto** | ✅ 4 fases completadas | **100%** |
 
 ---
 
@@ -73,13 +73,17 @@ Documento maestro de fases acordadas con el cliente y seguimiento de validacione
 
 ---
 
-## Fase 4 — Expansión Especial de la Academia (90%) *(A futuro / por temporada)*
-**Estado:** 🟡 Código y pruebas locales completos — **pendiente aplicar migración en Supabase hospedado, subir cambios y validación del usuario**
+## Fase 4 — Expansión Especial de la Academia (100%) *(A futuro / por temporada)*
+**Estado:** ✅ Completada, desplegada y validada en producción (`https://shirogram.pages.dev`)
 
 - [x] **Shirogane News:** periódico digital escolar administrado por estudiantes editores designados por staff (además de staff y cuentas oficiales), con portada destacada, 5 secciones (*Portada*, *Academia*, *Rumores escolares*, *Clubes*, *Cultura y eventos*), portada opcional en R2, lector completo y archivo.
 - [x] **Anuario Digital y Reputación Social:** galerías por ciclo escolar con recuerdos fotográficos y citas IC, concursos fotográficos con inscripción, votación comunitaria (sin auto-voto) y proclamación de ganadores con insignia automática, más cuadro de honor e insignias de reconocimiento IC visibles en el perfil del personaje y gestionables desde el Panel Staff.
-- [ ] Aplicar migración `20261202000300_phase4_news_yearbook_reputation.sql` en Supabase hospedado, desplegar y validación final del usuario.
-- [ ] *(Opcional / diferido por el usuario)* **Correo de incidencias (Resend):** configuración final de envío automático cuando se decida activar.
+- [x] Migración `20261202213637_phase4_news_yearbook_reputation` aplicada y verificada en Supabase hospedado + validación final del usuario.
+- [ ] *(Opcional / diferido por elección del propietario)* **Correo de incidencias (Resend):** configuración final de envío automático cuando se decida activar.
 
-### Alcance realizado (se completa tras validación del usuario)
-- *Pendiente de validación.*
+### Alcance realizado (entregable al cliente — validado el 2 de diciembre de 2026)
+- **Shirogane News:** periódico digital escolar IC con portada destacada, filtrado por 5 secciones (*Portada*, *Academia*, *Rumores escolares*, *Clubes*, *Cultura y eventos*), vista de lectura completa, archivo de notas y publicación autorizada para editores estudiantiles (designados desde el Panel Staff), staff y cuentas oficiales, con soporte de imágenes de portada seguras en Cloudflare R2.
+- **Anuario Digital y Reputación Social:**
+  - **Galerías por ciclo escolar:** álbumes organizados por ciclo/temporada donde los personajes suben recuerdos fotográficos verificados con título y cita IC.
+  - **Concursos fotográficos:** apertura y cierre de concursos por staff, inscripción de 1 fotografía por personaje, votación comunitaria protegida contra auto-voto y proclamación automática de la fotografía ganadora con entrega instantánea de la insignia *Ganador Fotográfico*.
+  - **Insignias de reconocimiento IC:** cuadro de honor escolar, gestión de insignias y rol *Editor News* desde el Panel Staff y exhibición de las insignias ganadas directamente en el perfil público de cada personaje.
