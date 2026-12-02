@@ -1,4 +1,7 @@
 project_id = "shirogram"
 [functions.media]
 verify_jwt = false
-# La función valida getUser() en cada petición. cleanup usa CLEANUP_SECRET.
+# La función valida getUser() en cada petición. cleanup usa tickets de un solo uso.
+[functions.incident-mail]
+verify_jwt = false
+# La función valida staff con getUser() en test y tickets de un solo uso en dispatch.

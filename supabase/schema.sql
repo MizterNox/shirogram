@@ -604,3 +604,15 @@ alter table public.contest_entries enable row level security;
 alter table private.contest_media enable row level security;
 alter table public.contest_votes enable row level security;
 alter table public.profile_badges enable row level security;
+
+
+-- Bloque 2.5.b: cola privada y tickets de un solo uso para correo de incidencias (Resend).
+-- Ver migración completa en supabase/migrations/20261202000400_incident_email_queue.sql
+create table if not exists private.incident_mail_tickets(token_hash bytea primary key,expires_at timestamptz not null,consumed_at timestamptz);
+create table if not exists private.incident_digests(id uuid primary key default gen_random_uuid(),payload jsonb not null,status text not null default 'pending' check (status in ('pending','sent','failed','abandoned')),attempts int not null default 0,provider_id text,last_error text,created_at timestamptz not null default now(),sent_at timestamptz,next_retry_at timestamptz);
+create table if not exists private.incident_mail_state(id smallint primary key check (id=1),last_notified_at timestamptz not null default '1970-01-01T00:00:00Z'::timestamptz,last_digest_at timestamptz);
+insert into private.incident_mail_state(id) values(1) on conflict(id) do nothing;
+alter table private.incident_mail_tickets enable row level security;
+alter table private.incident_digests enable row level security;
+alter table private.incident_mail_state enable row level security;
+revoke all on private.incident_mail_tickets,private.incident_digests,private.incident_mail_state from public,anon,authenticated,service_role;
