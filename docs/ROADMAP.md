@@ -10,10 +10,10 @@ Documento maestro de fases acordadas con el cliente y seguimiento de validacione
 | Fase | Estado | Progreso |
 | :--- | :--- | :---: |
 | **Fase 1 — Lanzamiento Base / MVP** | ✅ Completada y publicada | **100%** (5/5) |
-| **Fase 2 — Comunidad y Control Administrativo** | 🟡 Implementada en local *(pendiente migración en Supabase y validación)* | **90%** (8/8 código · falta validación en producción) |
+| **Fase 2 — Comunidad y Control Administrativo** | ✅ Completada y validada en producción | **100%** (9/9) |
 | **Fase 3 — Tiempo Real y Vida Diaria** | ⬜ Pendiente | **0%** (0/2) |
 | **Fase 4 — Expansión Especial de la Academia** | ⬜ Pendiente | **0%** (0/3) |
-| **Avance global del proyecto** | 🚧 En desarrollo | **48%** |
+| **Avance global del proyecto** | 🚧 En desarrollo | **50%** |
 
 ---
 
@@ -30,8 +30,8 @@ Documento maestro de fases acordadas con el cliente y seguimiento de validacione
 
 ---
 
-## Fase 2 — Comunidad y Control Administrativo (90%)
-**Estado:** 🟡 Código y pruebas locales completos — **pendiente aplicar migración en Supabase hospedado y validación del usuario**
+## Fase 2 — Comunidad y Control Administrativo (100%)
+**Estado:** ✅ Completada, desplegada y validada en producción (`https://shirogram.pages.dev`)
 
 ### Implementado previamente
 - [x] Buscador de estudiantes por nombre y `@username` en Explorar.
@@ -44,12 +44,12 @@ Documento maestro de fases acordadas con el cliente y seguimiento de validacione
 - [x] **Explorar — Vitrina de publicaciones populares:** pestaña «Populares» respaldada por RPC `get_popular_post_ids()` con respeto estricto al anonimato.
 - [x] **Actividad — Tiempo real y menciones `@usuario`:** tabla `public.mentions` con triggers automáticos (sin revelar autoría en confesiones anónimas), `@menciones` clickeables y actualizaciones en vivo vía Supabase Realtime.
 - [x] **Panel Staff — Control de sanciones:** advertencias (`warning`), silencio (`mute`) y suspensión (`suspend`) con enforcement en RLS/RPCs, revocación y auditoría en `moderation_log`.
+- [x] Migración `20261202175038_phase2_community_sanctions` aplicada y verificada en Supabase hospedado + validación final del usuario.
 
-### Pendiente para llegar al 100% de Fase 2
-- [ ] Aplicar migración `20261202000100_phase2_community_sanctions.sql` en Supabase hospedado y validación final del usuario.
-
-### Alcance realizado (se completa tras validación del usuario)
-- *Pendiente de validación.*
+### Alcance realizado (entregable al cliente — validado el 2 de diciembre de 2026)
+- **Sección Explorar completa:** buscador de personajes por nombre y `@usuario`, filtro por categoría temática, filtro rápido mediante chips de `#hashtags` oficiales de Shirogane Academy, búsqueda personalizada por hashtag, `#hashtags` interactivos en cada publicación y vitrina **Recientes / Populares** ordenada por interacción.
+- **Centro de Actividad en tiempo real:** notificaciones en vivo (indicador *En vivo* vía Realtime) para likes, comentarios, nuevos seguidores y **menciones `@usuario`** detectadas automáticamente en publicaciones y comentarios, preservando el anonimato absoluto cuando una mención proviene de una Confesión Anónima.
+- **Panel Completo de Staff:** gestión y resolución de reportes de usuarios, consulta privada de autoría en confesiones anónimas, administración de insignias de verificación y Estudiante de la Semana, registro de incidencias técnicas y **sistema completo de sanciones** (advertencias, silencio temporal/indefinido y suspensión con bloqueo real en servidor, revocación y registro de auditoría).
 
 ---
 
