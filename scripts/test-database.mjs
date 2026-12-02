@@ -749,5 +749,117 @@ await test("Shirogram Direct: chats 1 a 1 privados con aislamiento RLS y sancion
   );
   await as(u3, "select public.revoke_sanction($1)", [muteId]);
 });
+await db.exec(
+  await readFile(
+    new URL(
+      "../supabase/migrations/20261202000300_phase4_news_yearbook_reputation.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  ),
+);
+await test("Shirogane News: solo editores/staff publican y no permite autoasignarse editor", async () => {
+  await denied(() =>
+    as(u1, "update public.profiles set is_news_editor=true where id=$1", [p1]),
+  );
+  await denied(() =>
+    as(
+      u1,
+      "select public.publish_news('Sin permiso','','Contenido suficientemente largo para pasar validación.','academia',null,false)",
+    ),
+  );
+  await as(u3, "select public.set_news_editor($1,true)", [p1]);
+  const aid = (
+    await as(
+      u1,
+      "select public.publish_news('Festival de Otoño','Resumen de portada','La academia abre las inscripciones para todos los clubes estudiantiles.','portada',null,true) as id",
+    )
+  ).rows[0].id;
+  assert.equal(
+    (await as(u2, "select title, is_featured from public.news_articles where id=$1", [aid]))
+      .rows[0].is_featured,
+    true,
+  );
+  await as(u1, "select public.archive_news($1)", [aid]);
+  assert.equal(
+    (await as(u2, "select * from public.news_articles where id=$1", [aid])).rows
+      .length,
+    0,
+  );
+});
+await test("Anuario, concursos fotográficos e insignias IC con permisos en servidor", async () => {
+  const mkMedia = async (profile) => {
+    const media = (
+      await db.query("select public.media_reserve($1,256,'image/jpeg') as m", [
+        profile,
+      ])
+    ).rows[0].m;
+    await db.query("select public.media_ready($1,$2,$3,$4)", [
+      media.id,
+      profile,
+      "images/" + media.id + ".jpg",
+      "https://images.example/" + media.id + ".jpg",
+    ]);
+    return media.id;
+  };
+  const ybMedia = await mkMedia(p1);
+  const ybId = (
+    await as(
+      u1,
+      "select public.add_yearbook_entry('Ciclo 2026-2027',$1,'Recuerdo escolar','Un gran año') as id",
+      [ybMedia],
+    )
+  ).rows[0].id;
+  assert.equal(
+    (await as(u2, "select title from public.yearbook_entries where id=$1", [ybId]))
+      .rows[0].title,
+    "Recuerdo escolar",
+  );
+  await denied(() =>
+    as(u1, "select public.create_photo_contest('No permitido','Tema','Ciclo 2026-2027')"),
+  );
+  const contestId = (
+    await as(
+      u3,
+      "select public.create_photo_contest('Atardecer Shirogane','Mejor luz en el campus','Ciclo 2026-2027') as id",
+    )
+  ).rows[0].id;
+  const cMedia1 = await mkMedia(p1);
+  const entry1 = (
+    await as(
+      u1,
+      "select public.submit_contest_entry($1,$2,'Azotea al atardecer') as id",
+      [contestId, cMedia1],
+    )
+  ).rows[0].id;
+  await denied(() => as(u1, "select public.vote_contest_entry($1)", [entry1]));
+  await as(u2, "select public.vote_contest_entry($1)", [entry1]);
+  const winner = (
+    await as(u3, "select public.close_photo_contest($1) as w", [contestId])
+  ).rows[0].w;
+  assert.equal(winner, entry1);
+  const p1Badges = (
+    await as(u2, "select label from public.profile_badges where profile_id=$1", [
+      p1,
+    ])
+  ).rows;
+  assert(p1Badges.some((b) => b.label === "Ganador Fotográfico"));
+  await denied(() =>
+    as(u1, "select public.award_badge($1,'fake','Falsa','award','')", [p1]),
+  );
+  const bId = (
+    await as(
+      u3,
+      "select public.award_badge($1,'espiritu_shirogane','Espíritu Shirogane','sparkles','Participación destacada') as id",
+      [p2],
+    )
+  ).rows[0].id;
+  await as(u3, "select public.revoke_badge($1)", [bId]);
+  assert.equal(
+    (await as(u1, "select * from public.profile_badges where id=$1", [bId])).rows
+      .length,
+    0,
+  );
+});
 console.log(checks + " pruebas de seguridad y comportamiento aprobadas");
 await db.close();

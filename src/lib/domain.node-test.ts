@@ -6,6 +6,7 @@ import {
   normalizeHashtag,
   isSanctionActive,
   storyTimeLeft,
+  canEditNews,
   validateImage,
   isReady,
 } from "./domain.ts";
@@ -56,4 +57,25 @@ test("Tiempo restante de historias 24h", () => {
   assert.equal(storyTimeLeft("2026-12-02T11:59:00Z", now), "Expirada");
   assert.equal(storyTimeLeft("2026-12-02T12:30:00Z", now), "30 min restantes");
   assert.equal(storyTimeLeft("2026-12-02T17:00:00Z", now), "5 h restantes");
+});
+test("Permiso editorial de Shirogane News", () => {
+  const base = {
+    id: "1",
+    username: "ana",
+    full_name: "Ana",
+    avatar_url: null,
+    bio: "",
+    character_age: 17,
+    grade_course: "2-A",
+    club: "",
+    gang: null,
+    is_verified: false,
+    is_featured: false,
+    accepted_ic_rules: true,
+    rules_version: "2026-11-v2",
+  };
+  assert.equal(canEditNews({ ...base, role: "student", is_news_editor: false }), false);
+  assert.equal(canEditNews({ ...base, role: "student", is_news_editor: true }), true);
+  assert.equal(canEditNews({ ...base, role: "official" }), true);
+  assert.equal(canEditNews({ ...base, role: "staff" }), true);
 });
