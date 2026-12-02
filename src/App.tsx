@@ -21,7 +21,14 @@ import {
 } from "lucide-react";
 import type { Session } from "@supabase/supabase-js";
 import { configured, db, result, supabase } from "./lib/supabase";
-import { isReady, RULES_VERSION, type Profile } from "./lib/domain";
+import {
+  isReady,
+  isSanctionActive,
+  RULES_VERSION,
+  sanctionLabels,
+  type Profile,
+  type Sanction,
+} from "./lib/domain";
 import { RulesContent, RulesPage } from "./components/RulesContent";
 import {
   ServiceInformation,
@@ -34,6 +41,7 @@ export default function App() {
   const location = useLocation();
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [sanctions, setSanctions] = useState<Sanction[]>([]);
   const [loading, setLoading] = useState(configured);
   const [error, setError] = useState<unknown>();
   async function refresh() {
@@ -43,6 +51,14 @@ export default function App() {
         db().from("profiles").select("*").eq("id", id).single(),
       );
       setProfile(p as Profile);
+      const { data: sRows } = await db()
+        .from("sanctions")
+        .select("*")
+        .eq("profile_id", id)
+        .is("revoked_at", null)
+        .order("created_at", { ascending: false })
+        .limit(10);
+      setSanctions(((sRows || []) as Sanction[]).filter((s) => isSanctionActive(s)));
     } catch (e) {
       setError(e);
     } finally {
@@ -114,6 +130,28 @@ export default function App() {
     );
   if (!isReady(profile)) return <Onboarding profile={profile} done={refresh} />;
   if (!profile) return <Loading />;
+  const activeSuspend = sanctions.find((s) => s.kind === "suspend");
+  if (activeSuspend)
+    return (
+      <main className="auth-card">
+        <span className="eyebrow">CUENTA SUSPENDIDA · SHIROGANE ACADEMY</span>
+        <h1>Tu acceso está suspendido temporalmente.</h1>
+        <p className="error">
+          <strong>Motivo:</strong> {activeSuspend.reason}
+        </p>
+        <p className="hint">
+          {activeSuspend.expires_at
+            ? "Vence: " + new Date(activeSuspend.expires_at).toLocaleString("es")
+            : "Duración: indefinida hasta revisión del staff."}
+        </p>
+        <button className="secondary" onClick={() => db().auth.signOut()}>
+          Cerrar sesión
+        </button>
+      </main>
+    );
+  const activeNotice =
+    sanctions.find((s) => s.kind === "mute") ||
+    sanctions.find((s) => s.kind === "warning");
   const nav = [
     { to: "/", label: "Inicio", icon: Home },
     { to: "/explore", label: "Explorar", icon: Compass },
@@ -165,6 +203,19 @@ export default function App() {
       </aside>
       <div className="main-column">
         {profile.role === "staff" && <IncidentAlert />}
+        {activeNotice && (
+          <div className="sanction-banner" role="status">
+            <strong>{sanctionLabels[activeNotice.kind]} activa:</strong>{" "}
+            {activeNotice.reason}
+            {activeNotice.expires_at && (
+              <small>
+                {" "}
+                · Hasta{" "}
+                {new Date(activeNotice.expires_at).toLocaleString("es")}
+              </small>
+            )}
+          </div>
+        )}
         <header className="mobile-header">
           <Link to="/" className="brand">
             shirogram 🎐

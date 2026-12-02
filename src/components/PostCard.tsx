@@ -4,10 +4,41 @@ import { Heart, MessageCircle, Flag, MapPin, Ellipsis } from "lucide-react";
 import { db, result } from "../lib/supabase";
 import {
   categoryLabels,
+  normalizeHashtag,
   timeAgo,
   type Post,
   type Profile,
 } from "../lib/domain";
+function RichText({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(/(#[\p{L}\p{N}_]+|@[a-zA-Z0-9_]{3,24})/gu).map((s, i) => {
+        if (s.startsWith("#")) {
+          const normalized = normalizeHashtag(s);
+          return normalized ? (
+            <Link
+              className="hashtag"
+              key={i}
+              to={"/explore?tag=" + encodeURIComponent(normalized)}
+            >
+              {s}
+            </Link>
+          ) : (
+            s
+          );
+        }
+        if (s.startsWith("@")) {
+          return (
+            <Link className="mention" key={i} to={"/u/" + s.slice(1).toLowerCase()}>
+              {s}
+            </Link>
+          );
+        }
+        return s;
+      })}
+    </>
+  );
+}
 import { Avatar, Name, ErrorBox, useLoad } from "./ui";
 export default function PostCard({ post, me }: { post: Post; me: Profile }) {
   const [showComments, setShowComments] = useState(false);
@@ -165,15 +196,7 @@ export default function PostCard({ post, me }: { post: Post; me: Profile }) {
           {stats.data?.count ?? "—"} me gusta
         </strong>
         <p className="caption">
-          {post.caption.split(/(#[\p{L}\p{N}_]+)/gu).map((s, i) =>
-            s.startsWith("#") ? (
-              <span className="hashtag" key={i}>
-                {s}
-              </span>
-            ) : (
-              s
-            ),
-          )}
+          <RichText text={post.caption} />
         </p>
         <button
           className="text-button"
@@ -263,7 +286,9 @@ function Comments({ postId, me }: { postId: string; me: Profile }) {
           <Link to={"/u/" + c.profiles.username}>
             <strong>{c.profiles.full_name}</strong>
           </Link>
-          <p>{c.content}</p>
+          <p>
+            <RichText text={c.content} />
+          </p>
           {(c.profile_id === me.id || me.role === "staff") && (
             <button
               className="text-button"

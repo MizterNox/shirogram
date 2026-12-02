@@ -1349,3 +1349,65 @@ form > button {
     animation: none !important;
   }
 }
+
+
+/* Fase 2: hashtags oficiales, populares, menciones y sanciones */
+.mention {
+  color: #8b5cf6;
+  font-weight: 600;
+}
+.mention:hover {
+  text-decoration: underline;
+}
+.explore-mode {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+}
+.hashtag-chips {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+.chip {
+  padding: 6px 12px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  border-radius: 999px;
+  background: #f1edfc;
+  color: #6b4fa6;
+  border: 1px solid #e2d9fa;
+}
+.chip:hover {
+  background: #e5dcfb;
+  color: #1e3a8a;
+}
+.chip.active {
+  background: #8b5cf6;
+  color: #ffffff;
+  border-color: #8b5cf6;
+}
+.chip.clear {
+  background: #e0f2fe;
+  color: #1e3a8a;
+  border-color: #bae6fd;
+}
+.staff-person-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  width: 100%;
+}
+.sanction-banner {
+  background: #fff5f5;
+  border: 1px solid #f4ced6;
+  color: #8f243b;
+  padding: 12px 16px;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  margin-bottom: 18px;
+}

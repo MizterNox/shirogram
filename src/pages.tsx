@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   Camera,
   ImagePlus,
@@ -11,15 +11,24 @@ import {
   Heart,
   MessageCircle,
   UserPlus,
+  AtSign,
+  Flame,
+  Hash,
+  Gavel,
 } from "lucide-react";
 import { db, result, uploadImage } from "./lib/supabase";
 import {
   categories,
   categoryLabels,
+  officialHashtags,
+  normalizeHashtag,
+  sanctionLabels,
+  isSanctionActive,
   validateImage,
   timeAgo,
   type Post,
   type Profile,
+  type Sanction,
 } from "./lib/domain";
 import {
   Avatar,
@@ -36,10 +45,14 @@ const postSelect = "*,profiles!posts_profile_id_fkey(*)";
 export function Feed({
   me,
   category = "",
+  hashtag = "",
+  sort = "recent",
   profileId,
 }: {
   me: Profile;
   category?: string;
+  hashtag?: string;
+  sort?: "recent" | "popular";
   profileId?: string;
 }) {
   const [posts, setPosts] = useState<Post[]>([]);
@@ -48,6 +61,7 @@ export function Feed({
   const [error, setError] = useState<unknown>();
   const lock = useRef(false);
   const generation = useRef(0);
+  const cleanTag = normalizeHashtag(hashtag);
   async function load(reset = false) {
     if (lock.current && !reset) return;
     lock.current = true;
@@ -55,26 +69,50 @@ export function Feed({
     setError(undefined);
     const gen = reset ? ++generation.current : generation.current;
     try {
-      let q = db()
-        .from("posts")
-        .select(postSelect)
-        .order("created_at", { ascending: false })
-        .order("id", { ascending: false })
-        .limit(12);
-      if (category) q = q.eq("category", category);
-      if (profileId) q = q.eq("profile_id", profileId);
-      const last = posts.at(-1);
-      if (!reset && last)
-        q = q.or(
-          "created_at.lt." +
-            last.created_at +
-            ",and(created_at.eq." +
-            last.created_at +
-            ",id.lt." +
-            last.id +
-            ")",
-        );
-      const rows = (await result(q)) as unknown as Post[];
+      let rows: Post[] = [];
+      if (sort === "popular" && !profileId) {
+        const offset = reset ? 0 : posts.length;
+        const ranked = (await result(
+          db().rpc("get_popular_post_ids", {
+            p_category: category || null,
+            p_hashtag: cleanTag || null,
+            p_limit: 12,
+            p_offset: offset,
+          }),
+        )) as Array<{ post_id: string }>;
+        const ids = ranked.map((r) => r.post_id);
+        if (ids.length) {
+          const fetched = (await result(
+            db().from("posts").select(postSelect).in("id", ids),
+          )) as unknown as Post[];
+          const byId = new Map(fetched.map((item) => [item.id, item]));
+          rows = ids
+            .map((id) => byId.get(id))
+            .filter((item): item is Post => Boolean(item));
+        }
+      } else {
+        let q = db()
+          .from("posts")
+          .select(postSelect)
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: false })
+          .limit(12);
+        if (category) q = q.eq("category", category);
+        if (cleanTag) q = q.contains("hashtags", [cleanTag]);
+        if (profileId) q = q.eq("profile_id", profileId);
+        const last = posts.at(-1);
+        if (!reset && last)
+          q = q.or(
+            "created_at.lt." +
+              last.created_at +
+              ",and(created_at.eq." +
+              last.created_at +
+              ",id.lt." +
+              last.id +
+              ")",
+          );
+        rows = (await result(q)) as unknown as Post[];
+      }
       if (gen === generation.current) {
         setPosts((p) => (reset ? rows : [...p, ...rows]));
         setMore(rows.length === 12);
@@ -94,7 +132,7 @@ export function Feed({
       generation.current++;
       lock.current = false;
     };
-  }, [category, profileId]);
+  }, [category, cleanTag, sort, profileId]);
   return (
     <div className="feed-layout">
       <main>
@@ -201,8 +239,18 @@ function CampusAside({ me }: { me: Profile }) {
   );
 }
 export function Explore({ me }: { me: Profile }) {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [term, setTerm] = useState("");
   const [category, setCategory] = useState("");
+  const [sort, setSort] = useState<"recent" | "popular">("recent");
+  const hashtag = normalizeHashtag(searchParams.get("tag") || "");
+  function setHashtag(value: string) {
+    const clean = normalizeHashtag(value);
+    const next = new URLSearchParams(searchParams);
+    if (clean) next.set("tag", clean);
+    else next.delete("tag");
+    setSearchParams(next, { replace: true });
+  }
   const people = useLoad(async () => {
     const safe = term.trim().replace(/[^\p{L}\p{N}_ ]/gu, "");
     if (!safe) return [];
@@ -218,7 +266,7 @@ export function Explore({ me }: { me: Profile }) {
     <>
       <section className="explore-tools">
         <h1>Encuentra tu rincón.</h1>
-        <p>Personajes, clubes y momentos de la academia.</p>
+        <p>Personajes, clubes, hashtags oficiales y momentos populares de la academia.</p>
         <label className="search">
           <Search size={20} />
           <input
@@ -243,6 +291,62 @@ export function Explore({ me }: { me: Profile }) {
             ))}
           </select>
         </label>
+        <label className="search">
+          <Hash size={18} />
+          <input
+            value={hashtag ? "#" + hashtag : ""}
+            onChange={(e) => setHashtag(e.target.value)}
+            placeholder="Filtrar por #hashtag"
+            aria-label="Filtrar por hashtag"
+            maxLength={41}
+          />
+        </label>
+        <div className="explore-mode" role="tablist" aria-label="Orden de publicaciones">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={sort === "recent"}
+            className={sort === "recent" ? "" : "secondary"}
+            onClick={() => setSort("recent")}
+          >
+            Recientes
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={sort === "popular"}
+            className={sort === "popular" ? "" : "secondary"}
+            onClick={() => setSort("popular")}
+          >
+            <Flame size={16} /> Populares
+          </button>
+        </div>
+        <div className="hashtag-chips" aria-label="Hashtags oficiales de la academia">
+          {officialHashtags.map((tag) => {
+            const norm = normalizeHashtag(tag);
+            const active = hashtag === norm;
+            return (
+              <button
+                key={tag}
+                type="button"
+                className={"chip " + (active ? "active" : "")}
+                aria-pressed={active}
+                onClick={() => setHashtag(active ? "" : norm)}
+              >
+                #{tag}
+              </button>
+            );
+          })}
+          {hashtag && (
+            <button
+              type="button"
+              className="chip clear"
+              onClick={() => setHashtag("")}
+            >
+              Limpiar #{hashtag} ×
+            </button>
+          )}
+        </div>
         {term && (
           <div className="people-results">
             {people.loading ? (
@@ -256,7 +360,7 @@ export function Explore({ me }: { me: Profile }) {
           </div>
         )}
       </section>
-      <Feed me={me} category={category} />
+      <Feed me={me} category={category} hashtag={hashtag} sort={sort} />
     </>
   );
 }
@@ -700,6 +804,7 @@ function PostDialog({
 }
 export function Activity({ me }: { me: Profile }) {
   const [limit, setLimit] = useState(30);
+  const [live, setLive] = useState(false);
   const activity = useLoad(async () => {
     const posts = await result(
       db().from("posts").select("id").eq("profile_id", me.id),
@@ -735,36 +840,100 @@ export function Activity({ me }: { me: Profile }) {
         .order("created_at", { ascending: false })
         .limit(limit),
     );
+    const mentionRows = await result(
+      db()
+        .from("mentions")
+        .select("*,profiles:profiles!mentions_actor_profile_id_fkey(*)")
+        .eq("mentioned_profile_id", me.id)
+        .order("created_at", { ascending: false })
+        .limit(limit),
+    );
     return [
-      ...likes.map((x) => ({ ...x, kind: "like" })),
-      ...comments.map((x) => ({ ...x, kind: "comment" })),
-      ...follows.map((x) => ({ ...x, kind: "follow" })),
+      ...likes.map((x) => ({ ...x, kind: "like" as const })),
+      ...comments.map((x) => ({ ...x, kind: "comment" as const })),
+      ...follows.map((x) => ({ ...x, kind: "follow" as const })),
+      ...mentionRows.map((x) => ({ ...x, kind: "mention" as const })),
     ]
       .sort((a, b) => b.created_at.localeCompare(a.created_at))
       .slice(0, limit);
   }, [me.id, limit]);
+  useEffect(() => {
+    const channel = db()
+      .channel("activity-" + me.id)
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "post_likes" },
+        () => activity.reload(),
+      )
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "post_comments" },
+        () => activity.reload(),
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "follows",
+          filter: "following_id=eq." + me.id,
+        },
+        () => activity.reload(),
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "mentions",
+          filter: "mentioned_profile_id=eq." + me.id,
+        },
+        () => activity.reload(),
+      )
+      .subscribe((status) => setLive(status === "SUBSCRIBED"));
+    return () => {
+      void db().removeChannel(channel);
+    };
+  }, [me.id]);
   return (
     <main className="activity-page">
-      <span className="eyebrow">CONEXIONES QUE CUENTAN</span>
-      <h1>Lo que pasa a tu alrededor.</h1>
-      <p>Likes, conversaciones y nuevos compañeros.</p>
+      <div className="page-heading">
+        <div>
+          <span className="eyebrow">CONEXIONES QUE CUENTAN</span>
+          <h1>Lo que pasa a tu alrededor.</h1>
+          <p>Likes, comentarios, menciones @usuario y nuevos compañeros.</p>
+        </div>
+        {live && (
+          <span className="pill blue" role="status">
+            ● En vivo
+          </span>
+        )}
+      </div>
       {activity.loading ? (
         <Loading />
       ) : activity.data?.length ? (
         <div className="activity-list">
           {activity.data.map((a, i) => (
-            <div className="activity-item" key={a.kind + i}>
-              <Avatar profile={a.profiles} />
+            <div className="activity-item" key={a.kind + "-" + (a.id || i)}>
+              <Avatar profile={a.profiles || null} />
               <div>
-                <Link to={"/u/" + a.profiles.username}>
-                  <strong>{a.profiles.full_name}</strong>
-                </Link>
+                {a.profiles ? (
+                  <Link to={"/u/" + a.profiles.username}>
+                    <strong>{a.profiles.full_name}</strong>
+                  </Link>
+                ) : (
+                  <strong>Confesión Anónima 🎐</strong>
+                )}
                 <p>
                   {a.kind === "like"
                     ? "le dio me gusta a tu recuerdo."
                     : a.kind === "comment"
                       ? "comentó en tu publicación."
-                      : "empezó a seguirte."}
+                      : a.kind === "mention"
+                        ? a.source_kind === "comment"
+                          ? "te mencionó en un comentario."
+                          : "te mencionó en una publicación."
+                        : "empezó a seguirte."}
                 </p>
                 <small>{timeAgo(a.created_at)}</small>
               </div>
@@ -772,6 +941,8 @@ export function Activity({ me }: { me: Profile }) {
                 <Heart size={20} />
               ) : a.kind === "comment" ? (
                 <MessageCircle size={20} />
+              ) : a.kind === "mention" ? (
+                <AtSign size={20} />
               ) : (
                 <UserPlus size={20} />
               )}
@@ -790,8 +961,8 @@ export function Activity({ me }: { me: Profile }) {
         </button>
       )}
       <p className="hint">
-        Para preservar el anonimato, esta lista incluye actividad en
-        publicaciones con autor visible.
+        Para preservar el anonimato, las menciones en confesiones anónimas no
+        revelan la identidad de su autor.
       </p>
     </main>
   );
@@ -801,6 +972,7 @@ export function Staff() {
   const [busy, setBusy] = useState(false);
   const [author, setAuthor] = useState("");
   const [term, setTerm] = useState("");
+  const [sanctionTarget, setSanctionTarget] = useState<string | null>(null);
   const reports = useLoad(
     async () =>
       await result(
@@ -825,6 +997,20 @@ export function Staff() {
         )) as Profile[])
       : [];
   }, [term]);
+  const sanctions = useLoad(
+    async () =>
+      (await result(
+        db()
+          .from("sanctions")
+          .select("*,target:profiles!sanctions_profile_id_fkey(username,full_name)")
+          .is("revoked_at", null)
+          .order("created_at", { ascending: false })
+          .limit(50),
+      )) as Array<
+        Sanction & { target: { username: string; full_name: string } | null }
+      >,
+    [],
+  );
   const logs = useLoad(
     async () =>
       await result(
@@ -852,6 +1038,49 @@ export function Staff() {
       setBusy(false);
     }
   }
+  async function applySanction(
+    profileId: string,
+    e: React.FormEvent<HTMLFormElement>,
+  ) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const kind = String(f.get("kind"));
+    const reason = String(f.get("reason") || "").trim();
+    const hoursRaw = String(f.get("hours") || "").trim();
+    const hours = hoursRaw ? Number(hoursRaw) : null;
+    setBusy(true);
+    setError(undefined);
+    try {
+      await result(
+        db().rpc("apply_sanction", {
+          p_profile: profileId,
+          p_kind: kind,
+          p_reason: reason,
+          p_hours: hours,
+        }),
+      );
+      setSanctionTarget(null);
+      sanctions.reload();
+      logs.reload();
+    } catch (err) {
+      setError(err);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function revokeSanction(id: string) {
+    setBusy(true);
+    setError(undefined);
+    try {
+      await result(db().rpc("revoke_sanction", { p_sanction: id }));
+      sanctions.reload();
+      logs.reload();
+    } catch (err) {
+      setError(err);
+    } finally {
+      setBusy(false);
+    }
+  }
   async function identify(id: string) {
     try {
       const profileId = await result(db().rpc("staff_author", { p_post: id }));
@@ -863,6 +1092,9 @@ export function Staff() {
       setError(e);
     }
   }
+  const activeSanctions = (sanctions.data || []).filter((s) =>
+    isSanctionActive(s),
+  );
   return (
     <main className="staff-page">
       <span className="eyebrow">
@@ -918,7 +1150,7 @@ export function Staff() {
         <Empty>No hay reportes pendientes.</Empty>
       )}
       <ErrorBox error={reports.error} />
-      <h2>Cuentas y estudiante destacado</h2>
+      <h2>Cuentas, sanciones y estudiante destacado</h2>
       <label>
         Buscar por username
         <input
@@ -929,28 +1161,115 @@ export function Staff() {
       </label>
       {people.data?.map((p) => (
         <section key={p.id} className="staff-person">
-          <Person profile={p} />
-          <div className="action-row">
-            <button
-              className="secondary"
-              disabled={busy}
-              onClick={() => action("verify", p.id, !p.is_verified)}
-            >
-              {p.is_verified ? "Quitar verificación" : "Verificar"}
-            </button>
-            {p.role === "student" && (
+          <div className="staff-person-row">
+            <Person profile={p} />
+            <div className="action-row">
               <button
                 className="secondary"
                 disabled={busy}
-                onClick={() => action("feature", p.id, !p.is_featured)}
+                onClick={() => action("verify", p.id, !p.is_verified)}
               >
-                {p.is_featured ? "Quitar destacado" : "Destacar"}
+                {p.is_verified ? "Quitar verificación" : "Verificar"}
               </button>
-            )}
+              {p.role === "student" && (
+                <button
+                  className="secondary"
+                  disabled={busy}
+                  onClick={() => action("feature", p.id, !p.is_featured)}
+                >
+                  {p.is_featured ? "Quitar destacado" : "Destacar"}
+                </button>
+              )}
+              {p.role !== "staff" && (
+                <button
+                  className="danger"
+                  disabled={busy}
+                  onClick={() =>
+                    setSanctionTarget(sanctionTarget === p.id ? null : p.id)
+                  }
+                >
+                  <Gavel size={15} />{" "}
+                  {sanctionTarget === p.id ? "Cancelar" : "Sancionar"}
+                </button>
+              )}
+            </div>
           </div>
+          {sanctionTarget === p.id && (
+            <form
+              className="report-form"
+              onSubmit={(e) => applySanction(p.id, e)}
+            >
+              <div className="form-row">
+                <label>
+                  Tipo de sanción
+                  <select name="kind" defaultValue="warning">
+                    <option value="warning">Advertencia</option>
+                    <option value="mute">Silencio (no puede interactuar)</option>
+                    <option value="suspend">Suspensión (bloquea acceso)</option>
+                  </select>
+                </label>
+                <label>
+                  Duración en horas (opcional)
+                  <input
+                    name="hours"
+                    type="number"
+                    min={1}
+                    max={8760}
+                    placeholder="Vacío = indefinida"
+                  />
+                </label>
+              </div>
+              <label>
+                Motivo (visible para el usuario)
+                <textarea
+                  name="reason"
+                  required
+                  minLength={5}
+                  maxLength={500}
+                  placeholder="Describe el motivo de la sanción según las normas IC/OOC…"
+                />
+              </label>
+              <button className="danger" disabled={busy}>
+                Aplicar sanción
+              </button>
+            </form>
+          )}
         </section>
       ))}
       <ErrorBox error={people.error} />
+      <h2>Sanciones activas</h2>
+      {sanctions.loading ? (
+        <Loading />
+      ) : activeSanctions.length ? (
+        activeSanctions.map((s) => (
+          <section className="report-card" key={s.id}>
+            <div className="staff-person-row">
+              <div>
+                <span className="pill">{sanctionLabels[s.kind]}</span>{" "}
+                <strong>@{s.target?.username || s.profile_id}</strong>
+                {s.target?.full_name ? " · " + s.target.full_name : ""}
+              </div>
+              <button
+                className="secondary"
+                disabled={busy}
+                onClick={() => revokeSanction(s.id)}
+              >
+                Revocar
+              </button>
+            </div>
+            <p>{s.reason}</p>
+            <small>
+              Aplicada: {new Date(s.created_at).toLocaleString("es")} ·{" "}
+              {s.expires_at
+                ? "Expira: " + new Date(s.expires_at).toLocaleString("es")
+                : "Indefinida"}
+            </small>
+          </section>
+        ))
+      ) : (
+        <Empty>No hay sanciones activas.</Empty>
+      )}
+      <ErrorBox error={sanctions.error} />
       <h2>Últimas acciones</h2>
       {logs.data?.map((l) => (
         <p className="log-row" key={l.id}>

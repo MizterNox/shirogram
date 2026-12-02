@@ -64,6 +64,49 @@ export function isReady(p: Profile | null) {
     p.grade_course
   );
 }
+export const officialHashtags = [
+  "Shirogane",
+  "VidaEscolar",
+  "Clubes",
+  "Confesiones",
+  "EventosOficiales",
+  "OutfitDelDia",
+  "NocheEnShirogane",
+  "Pandillas",
+] as const;
+export const sanctionLabels: Record<Sanction["kind"], string> = {
+  warning: "Advertencia",
+  mute: "Silencio",
+  suspend: "Suspensión",
+};
+export type Sanction = {
+  id: string;
+  profile_id: string;
+  staff_id: string;
+  kind: "warning" | "mute" | "suspend";
+  reason: string;
+  expires_at: string | null;
+  revoked_at: string | null;
+  created_at: string;
+};
+export function isSanctionActive(s: Sanction, now = Date.now()) {
+  if (s.revoked_at) return false;
+  if (!s.expires_at) return true;
+  return new Date(s.expires_at).getTime() > now;
+}
+export function normalizeHashtag(raw: string) {
+  return raw
+    .trim()
+    .replace(/^#+/, "")
+    .replace(/[^\p{L}\p{N}_]/gu, "")
+    .toLowerCase()
+    .slice(0, 40);
+}
+export function mentions(text: string) {
+  return [...text.matchAll(/(?:^|[^\p{L}\p{N}_])@([a-zA-Z0-9_]{3,24})/gu)].map(
+    (m) => m[1].toLowerCase(),
+  );
+}
 export function hashtags(text: string) {
   return [...text.matchAll(/#[\p{L}\p{N}_]+/gu)].map((m) => m[0]);
 }
