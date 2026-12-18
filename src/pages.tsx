@@ -21,6 +21,8 @@ import {
   Bookmark,
   ArrowLeft,
   Users,
+  CalendarDays,
+  MapPin,
 } from "lucide-react";
 import { db, result, uploadImage } from "./lib/supabase";
 import {
@@ -31,8 +33,10 @@ import {
   sanctionLabels,
   isSanctionActive,
   badgePresets,
+  formatEventCountdown,
   validateImage,
   timeAgo,
+  type AcademyEvent,
   type Post,
   type Profile,
   type ProfileBadge,
@@ -262,6 +266,20 @@ function CampusAside({ me }: { me: Profile }) {
       )) as Profile | null,
     [],
   );
+  const nextEvent = useLoad(
+    async () =>
+      (await result(
+        db()
+          .from("academy_events")
+          .select("*")
+          .eq("is_cancelled", false)
+          .gte("starts_at", new Date().toISOString())
+          .order("starts_at", { ascending: true })
+          .limit(1)
+          .maybeSingle(),
+      )) as AcademyEvent | null,
+    [],
+  );
   return (
     <aside className="campus-aside">
       <div className="aside-profile">
@@ -303,6 +321,30 @@ function CampusAside({ me }: { me: Profile }) {
         )}
         <ErrorBox error={featured.error} />
       </section>
+      {nextEvent.data && (
+        <section className="aside-event-card">
+          <span className="eyebrow">
+            <CalendarDays size={14} /> PRÓXIMO EVENTO IC
+          </span>
+          <h3>{nextEvent.data.title}</h3>
+          <small className="aside-event-meta">
+            {formatEventCountdown(nextEvent.data.starts_at)} ·{" "}
+            {new Date(nextEvent.data.starts_at).toLocaleDateString("es", {
+              day: "numeric",
+              month: "short",
+            })}
+            {nextEvent.data.location && (
+              <>
+                {" "}
+                · <MapPin size={12} /> {nextEvent.data.location}
+              </>
+            )}
+          </small>
+          <Link className="button secondary" to="/events">
+            Ver calendario y confirmar
+          </Link>
+        </section>
+      )}
       <section className="academy-note">
         <Wind />
         <h3>Un espacio para tu personaje.</h3>

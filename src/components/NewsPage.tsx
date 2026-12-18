@@ -1,14 +1,31 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { Newspaper, PenSquare, Sparkles, Archive, ImagePlus } from "lucide-react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import {
+  Newspaper,
+  PenSquare,
+  Sparkles,
+  Archive,
+  ImagePlus,
+  Search,
+  Share2,
+  Heart,
+  Flame,
+  Trash2,
+  MessageCircle,
+} from "lucide-react";
 import { db, result, uploadImage } from "../lib/supabase";
 import {
   canEditNews,
+  newsArticlePath,
+  newsReactionKinds,
+  newsReactionLabels,
   newsSectionLabels,
   newsSections,
   timeAgo,
   validateImage,
   type NewsArticle,
+  type NewsComment,
+  type NewsReactionKind,
   type Profile,
 } from "../lib/domain";
 import {
@@ -18,36 +35,86 @@ import {
   ImageLightbox,
   Loading,
   Name,
+  Toast,
   useLoad,
 } from "./ui";
+import AutocompleteField from "./AutocompleteField";
+
+function ReactionIcon({ kind }: { kind: NewsReactionKind }) {
+  if (kind === "heart") return <Heart size={15} />;
+  if (kind === "sparkles") return <Sparkles size={15} />;
+  return <Flame size={15} />;
+}
 
 export default function NewsPage({ me }: { me: Profile }) {
+  const { articleId } = useParams();
+  const navigate = useNavigate();
   const [section, setSection] = useState("");
+  const [search, setSearch] = useState("");
+  const [showArchive, setShowArchive] = useState(false);
   const [selected, setSelected] = useState<NewsArticle | null>(null);
   const [composing, setComposing] = useState(false);
   const [zoom, setZoom] = useState<{ src: string; alt: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
+  const [toast, setToast] = useState("");
+
+  function showToast(msg: string) {
+    setToast(msg);
+    setTimeout(() => setToast(""), 2400);
+  }
 
   const articles = useLoad(async () => {
     let q = db()
       .from("news_articles")
       .select("*,profiles!news_articles_author_id_fkey(*)")
-      .eq("is_archived", false)
+      .eq("is_archived", showArchive)
       .order("is_featured", { ascending: false })
       .order("created_at", { ascending: false })
-      .limit(50);
+      .limit(60);
     if (section) q = q.eq("section", section);
     return (await result(q)) as unknown as NewsArticle[];
-  }, [section]);
+  }, [section, showArchive]);
+
+  useEffect(() => {
+    if (!articleId) return;
+    const found = (articles.data || []).find((a) => a.id === articleId);
+    if (found) {
+      setSelected(found);
+      return;
+    }
+    let active = true;
+    db()
+      .from("news_articles")
+      .select("*,profiles!news_articles_author_id_fkey(*)")
+      .eq("id", articleId)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (active && data) setSelected(data as unknown as NewsArticle);
+      });
+    return () => {
+      active = false;
+    };
+  }, [articleId, articles.data]);
+
+  function openArticle(article: NewsArticle) {
+    setSelected(article);
+    navigate(newsArticlePath(article.id));
+  }
+
+  function closeArticle() {
+    setSelected(null);
+    if (articleId) navigate("/news", { replace: true });
+  }
 
   async function archive(id: string) {
     setBusy(true);
     setError(undefined);
     try {
       await result(db().rpc("archive_news", { p_article: id }));
-      if (selected?.id === id) setSelected(null);
+      if (selected?.id === id) closeArticle();
       articles.reload();
+      showToast("Artículo movido al archivo.");
     } catch (e) {
       setError(e);
     } finally {
@@ -55,8 +122,19 @@ export default function NewsPage({ me }: { me: Profile }) {
     }
   }
 
-  const list = articles.data || [];
-  const featured = !section ? list.find((a) => a.is_featured) || list[0] : null;
+  const query = search.trim().toLowerCase();
+  const list = (articles.data || []).filter((a) => {
+    if (!query) return true;
+    return (
+      a.title.toLowerCase().includes(query) ||
+      a.summary.toLowerCase().includes(query) ||
+      a.body.toLowerCase().includes(query)
+    );
+  });
+  const featured =
+    !section && !query && !showArchive
+      ? list.find((a) => a.is_featured) || list[0]
+      : null;
   const rest = featured ? list.filter((a) => a.id !== featured.id) : list;
   const isEditor = canEditNews(me);
 
@@ -68,7 +146,10 @@ export default function NewsPage({ me }: { me: Profile }) {
             <Newspaper size={15} /> SHIROGANE NEWS · PERIÓDICO ESCOLAR IC
           </span>
           <h1>Noticias y rumores de la academia</h1>
-          <p>Crónicas estudiantiles, anuncios de clubes y lo que se comenta en los pasillos.</p>
+          <p>
+            Crónicas estudiantiles, anuncios de clubes, reacciones y debate IC
+            en los pasillos.
+          </p>
         </div>
         {isEditor && (
           <button type="button" onClick={() => setComposing(!composing)}>
@@ -78,7 +159,48 @@ export default function NewsPage({ me }: { me: Profile }) {
         )}
       </div>
 
-      <div className="hashtag-chips" role="tablist" aria-label="Secciones de Shirogane News">
+      <div className="campus-toolbar">
+        <label className="search">
+          <Search size={18} />
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Buscar titulares o crónicas…"
+            aria-label="Buscar en Shirogane News"
+            maxLength={80}
+          />
+        </label>
+        <div
+          className="explore-mode"
+          role="tablist"
+          aria-label="Ediciones de Shirogane News"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={!showArchive}
+            className={!showArchive ? "" : "secondary"}
+            onClick={() => setShowArchive(false)}
+          >
+            Ediciones actuales
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={showArchive}
+            className={showArchive ? "" : "secondary"}
+            onClick={() => setShowArchive(true)}
+          >
+            <Archive size={15} /> Archivo
+          </button>
+        </div>
+      </div>
+
+      <div
+        className="hashtag-chips"
+        role="tablist"
+        aria-label="Secciones de Shirogane News"
+      >
         <button
           type="button"
           className={"chip " + (section === "" ? "active" : "")}
@@ -104,7 +226,9 @@ export default function NewsPage({ me }: { me: Profile }) {
         <NewsComposer
           onPublished={() => {
             setComposing(false);
+            setShowArchive(false);
             articles.reload();
+            showToast("Artículo publicado en Shirogane News.");
           }}
         />
       )}
@@ -112,35 +236,59 @@ export default function NewsPage({ me }: { me: Profile }) {
       {selected && (
         <article className="news-reader">
           <div className="staff-person-row">
-            <span className="pill">{newsSectionLabels[selected.section]}</span>
-            <div className="action-row">
-              {(selected.author_id === me.id || me.role === "staff") && (
-                <button
-                  type="button"
-                  className="danger"
-                  disabled={busy}
-                  onClick={() => archive(selected.id)}
-                >
-                  <Archive size={15} /> Archivar
-                </button>
+            <div className="tags">
+              <span className="pill">
+                {newsSectionLabels[selected.section]}
+              </span>
+              {selected.is_archived && (
+                <span className="pill blue">En archivo</span>
               )}
+            </div>
+            <div className="action-row">
               <button
                 type="button"
                 className="secondary"
-                onClick={() => setSelected(null)}
+                onClick={() => {
+                  const url =
+                    window.location.origin + newsArticlePath(selected.id);
+                  void navigator.clipboard?.writeText(url);
+                  showToast("Enlace del artículo copiado.");
+                }}
+              >
+                <Share2 size={15} /> Compartir
+              </button>
+              {!selected.is_archived &&
+                (selected.author_id === me.id || me.role === "staff") && (
+                  <button
+                    type="button"
+                    className="danger"
+                    disabled={busy}
+                    onClick={() => archive(selected.id)}
+                  >
+                    <Archive size={15} /> Archivar
+                  </button>
+                )}
+              <button
+                type="button"
+                className="secondary"
+                onClick={closeArticle}
               >
                 Cerrar artículo
               </button>
             </div>
           </div>
           <h2>{selected.title}</h2>
-          {selected.summary && <p className="news-summary">{selected.summary}</p>}
+          {selected.summary && (
+            <p className="news-summary">{selected.summary}</p>
+          )}
           {selected.profiles && (
             <Link to={"/u/" + selected.profiles.username} className="person">
               <Avatar profile={selected.profiles} size={34} />
               <span>
                 <Name profile={selected.profiles} />
-                <small>{new Date(selected.created_at).toLocaleString("es")}</small>
+                <small>
+                  {new Date(selected.created_at).toLocaleString("es")}
+                </small>
               </span>
             </Link>
           )}
@@ -158,6 +306,7 @@ export default function NewsPage({ me }: { me: Profile }) {
             />
           )}
           <div className="news-body">{selected.body}</div>
+          <NewsEngagement articleId={selected.id} me={me} />
         </article>
       )}
 
@@ -171,7 +320,13 @@ export default function NewsPage({ me }: { me: Profile }) {
                 <img
                   src={featured.cover_image_url}
                   alt={featured.title}
-                  className="news-featured-img"
+                  className="news-featured-img zoomable-img"
+                  onClick={() =>
+                    setZoom({
+                      src: featured.cover_image_url!,
+                      alt: featured.title,
+                    })
+                  }
                 />
               )}
               <div className="news-featured-content">
@@ -195,7 +350,7 @@ export default function NewsPage({ me }: { me: Profile }) {
                   <button
                     type="button"
                     className="secondary"
-                    onClick={() => setSelected(featured)}
+                    onClick={() => openArticle(featured)}
                   >
                     Leer nota completa
                   </button>
@@ -226,7 +381,7 @@ export default function NewsPage({ me }: { me: Profile }) {
                     <button
                       type="button"
                       className="text-button"
-                      onClick={() => setSelected(a)}
+                      onClick={() => openArticle(a)}
                     >
                       Leer más →
                     </button>
@@ -238,7 +393,9 @@ export default function NewsPage({ me }: { me: Profile }) {
         </>
       ) : (
         <Empty>
-          Todavía no hay publicaciones en esta sección de Shirogane News.
+          {showArchive
+            ? "Todavía no hay artículos archivados en esta sección."
+            : "Todavía no hay publicaciones en esta sección de Shirogane News."}
         </Empty>
       )}
       {zoom && (
@@ -248,7 +405,200 @@ export default function NewsPage({ me }: { me: Profile }) {
           onClose={() => setZoom(null)}
         />
       )}
+      <Toast message={toast} />
     </main>
+  );
+}
+
+function NewsEngagement({
+  articleId,
+  me,
+}: {
+  articleId: string;
+  me: Profile;
+}) {
+  const [draft, setDraft] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>();
+
+  const reactions = useLoad(async () => {
+    const rows = (await result(
+      db()
+        .from("news_reactions")
+        .select("profile_id,kind")
+        .eq("article_id", articleId),
+    )) as Array<{ profile_id: string; kind: NewsReactionKind }>;
+    const counts: Record<NewsReactionKind, number> = {
+      heart: 0,
+      sparkles: 0,
+      flame: 0,
+    };
+    let mine: NewsReactionKind | null = null;
+    for (const r of rows) {
+      counts[r.kind] = (counts[r.kind] || 0) + 1;
+      if (r.profile_id === me.id) mine = r.kind;
+    }
+    return { counts, mine };
+  }, [articleId, me.id]);
+
+  const comments = useLoad(async () => {
+    return (await result(
+      db()
+        .from("news_comments")
+        .select("*,profiles!news_comments_profile_id_fkey(*)")
+        .eq("article_id", articleId)
+        .order("created_at", { ascending: true })
+        .limit(100),
+    )) as unknown as NewsComment[];
+  }, [articleId]);
+
+  async function react(kind: NewsReactionKind) {
+    setBusy(true);
+    setError(undefined);
+    try {
+      if (reactions.data?.mine === kind) {
+        await result(
+          db()
+            .from("news_reactions")
+            .delete()
+            .eq("article_id", articleId)
+            .eq("profile_id", me.id),
+        );
+      } else if (reactions.data?.mine) {
+        await result(
+          db()
+            .from("news_reactions")
+            .update({ kind })
+            .eq("article_id", articleId)
+            .eq("profile_id", me.id),
+        );
+      } else {
+        await result(
+          db()
+            .from("news_reactions")
+            .insert({ article_id: articleId, profile_id: me.id, kind }),
+        );
+      }
+      reactions.reload();
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function addComment(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const content = draft.trim();
+    if (!content) return;
+    setBusy(true);
+    setError(undefined);
+    try {
+      await result(
+        db()
+          .from("news_comments")
+          .insert({ article_id: articleId, profile_id: me.id, content }),
+      );
+      setDraft("");
+      comments.reload();
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function removeComment(id: string) {
+    setBusy(true);
+    setError(undefined);
+    try {
+      await result(db().from("news_comments").delete().eq("id", id));
+      comments.reload();
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="news-engagement" aria-label="Reacciones y comentarios IC">
+      <div className="news-reactions-row">
+        {newsReactionKinds.map((kind) => {
+          const active = reactions.data?.mine === kind;
+          const count = reactions.data?.counts[kind] || 0;
+          return (
+            <button
+              key={kind}
+              type="button"
+              disabled={busy}
+              aria-pressed={active}
+              className={"chip " + (active ? "active" : "")}
+              onClick={() => void react(kind)}
+            >
+              <ReactionIcon kind={kind} /> {newsReactionLabels[kind]}
+              {count > 0 ? ` (${count})` : ""}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="comments">
+        <strong className="news-comments-title">
+          <MessageCircle size={15} /> Comentarios IC (
+          {comments.data?.length ?? 0})
+        </strong>
+        {comments.loading ? (
+          <small>Cargando comentarios…</small>
+        ) : comments.data?.length ? (
+          comments.data.map((c) => (
+            <div key={c.id} className="comment">
+              <div className="comment-row">
+                <div>
+                  {c.profiles && (
+                    <Link to={"/u/" + c.profiles.username}>
+                      <strong>{c.profiles.full_name}</strong>
+                    </Link>
+                  )}
+                  <p>{c.content}</p>
+                  <small>{timeAgo(c.created_at)}</small>
+                </div>
+                {(c.profile_id === me.id || me.role === "staff") && (
+                  <button
+                    type="button"
+                    className="icon-button comment-delete"
+                    disabled={busy}
+                    aria-label="Eliminar comentario"
+                    onClick={() => void removeComment(c.id)}
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                )}
+              </div>
+            </div>
+          ))
+        ) : (
+          <small className="hint">
+            Sé la primera persona en comentar esta edición.
+          </small>
+        )}
+        <form className="comment-form" onSubmit={addComment}>
+          <AutocompleteField
+            as="input"
+            name="content"
+            value={draft}
+            onChange={setDraft}
+            placeholder="Opina desde tu personaje sobre esta noticia…"
+            ariaLabel="Comentar artículo"
+            maxLength={800}
+            required
+            disabled={busy}
+          />
+          <button disabled={busy}>{busy ? "Enviando…" : "Comentar"}</button>
+        </form>
+        <ErrorBox error={error || reactions.error || comments.error} />
+      </div>
+    </section>
   );
 }
 
@@ -321,17 +671,17 @@ function NewsComposer({ onPublished }: { onPublished: () => void }) {
         <input
           name="summary"
           maxLength={280}
-          placeholder="Un adelanto de dos líneas para la portada…"
+          placeholder="Un resumen en una línea para la portada del periódico."
         />
       </label>
       <label className="upload-zone story-upload">
         {preview ? (
-          <img src={preview} alt="Portada del artículo" />
+          <img src={preview} alt="Vista previa de portada" />
         ) : (
           <>
             <ImagePlus size={28} />
-            <strong>Imagen de portada (opcional)</strong>
-            <span>JPEG, PNG o WebP · hasta 8 MB</span>
+            <strong>Portada opcional (JPEG, PNG o WebP)</strong>
+            <span>Hasta 8 MB · saneada en R2</span>
           </>
         )}
         <input
@@ -353,19 +703,18 @@ function NewsComposer({ onPublished }: { onPublished: () => void }) {
         />
       </label>
       <label>
-        Cuerpo de la nota IC
+        Cuerpo del artículo
         <textarea
           name="body"
           required
           minLength={20}
           maxLength={8000}
           rows={6}
-          placeholder="Escribe la crónica, entrevista o rumor escolar dentro del rol…"
+          placeholder="Escribe la crónica completa dentro del rol de Shirogane Academy…"
         />
       </label>
       <label className="check">
-        <input type="checkbox" name="featured" />
-        <span>Fijar como portada destacada de Shirogane News</span>
+        <input type="checkbox" name="featured" /> Destacar en portada principal
       </label>
       <ErrorBox error={error} />
       <button disabled={busy}>

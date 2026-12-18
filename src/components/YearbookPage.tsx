@@ -309,6 +309,9 @@ function YearbookGallery({ me }: { me: Profile }) {
 
 function PhotoContestsSection({ me }: { me: Profile }) {
   const [creating, setCreating] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<"all" | "open" | "closed">(
+    "all",
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
 
@@ -318,9 +321,16 @@ function PhotoContestsSection({ me }: { me: Profile }) {
         .from("photo_contests")
         .select("*")
         .order("created_at", { ascending: false })
-        .limit(20),
+        .limit(30),
     )) as PhotoContest[];
   }, []);
+
+  const visibleContests = (contests.data || []).filter(
+    (c) => statusFilter === "all" || c.status === statusFilter,
+  );
+  const closedCount = (contests.data || []).filter(
+    (c) => c.status === "closed",
+  ).length;
 
   async function createContest(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -346,14 +356,41 @@ function PhotoContestsSection({ me }: { me: Profile }) {
 
   return (
     <section className="yearbook-section">
-      {me.role === "staff" && (
-        <div className="action-row">
+      <div className="staff-person-row">
+        <div
+          className="hashtag-chips"
+          role="tablist"
+          aria-label="Filtrar concursos por estado"
+        >
+          <button
+            type="button"
+            className={"chip " + (statusFilter === "all" ? "active" : "")}
+            onClick={() => setStatusFilter("all")}
+          >
+            Todos ({contests.data?.length ?? 0})
+          </button>
+          <button
+            type="button"
+            className={"chip " + (statusFilter === "open" ? "active" : "")}
+            onClick={() => setStatusFilter("open")}
+          >
+            Abiertos
+          </button>
+          <button
+            type="button"
+            className={"chip " + (statusFilter === "closed" ? "active" : "")}
+            onClick={() => setStatusFilter("closed")}
+          >
+            <Trophy size={13} /> Históricos y ganadores ({closedCount})
+          </button>
+        </div>
+        {me.role === "staff" && (
           <button type="button" onClick={() => setCreating(!creating)}>
             <Trophy size={15} />{" "}
             {creating ? "Cancelar" : "Abrir concurso fotográfico"}
           </button>
-        </div>
-      )}
+        )}
+      </div>
       <ErrorBox error={error || contests.error} />
       {creating && me.role === "staff" && (
         <form className="profile-edit" onSubmit={createContest}>
@@ -398,8 +435,8 @@ function PhotoContestsSection({ me }: { me: Profile }) {
       )}
       {contests.loading ? (
         <Loading />
-      ) : contests.data?.length ? (
-        contests.data.map((contest) => (
+      ) : visibleContests.length ? (
+        visibleContests.map((contest) => (
           <ContestCard
             key={contest.id}
             contest={contest}
@@ -409,7 +446,7 @@ function PhotoContestsSection({ me }: { me: Profile }) {
         ))
       ) : (
         <Empty>
-          No hay concursos fotográficos activos por ahora. El staff anunciará el próximo pronto.
+          No hay concursos fotográficos en esta categoría por ahora.
         </Empty>
       )}
     </section>
@@ -426,6 +463,7 @@ function ContestCard({
   onChanged: () => void;
 }) {
   const [joining, setJoining] = useState(false);
+  const [zoom, setZoom] = useState<{ src: string; alt: string } | null>(null);
   const [file, setFile] = useState<File>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
@@ -589,7 +627,13 @@ function ContestCard({
                   src={entry.image_url}
                   alt={entry.caption || contest.title}
                   loading="lazy"
-                  className="news-card-img"
+                  className="news-card-img zoomable-img"
+                  onClick={() =>
+                    setZoom({
+                      src: entry.image_url,
+                      alt: entry.caption || contest.title,
+                    })
+                  }
                 />
                 <div className="news-card-body">
                   {isWinner && (
@@ -623,6 +667,13 @@ function ContestCard({
         </div>
       ) : (
         <Empty>Aún no hay participaciones en este concurso.</Empty>
+      )}
+      {zoom && (
+        <ImageLightbox
+          src={zoom.src}
+          alt={zoom.alt}
+          onClose={() => setZoom(null)}
+        />
       )}
     </section>
   );

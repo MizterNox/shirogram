@@ -7,8 +7,11 @@ import {
   isSanctionActive,
   storyTimeLeft,
   canEditNews,
+  canManageGroups,
   canManagePost,
   postSharePath,
+  newsArticlePath,
+  formatEventCountdown,
   detectTokenTrigger,
   applyTokenSuggestion,
   isConversationUnread,
@@ -83,6 +86,18 @@ test("Permiso editorial de Shirogane News", () => {
   assert.equal(canEditNews({ ...base, role: "student", is_news_editor: true }), true);
   assert.equal(canEditNews({ ...base, role: "official" }), true);
   assert.equal(canEditNews({ ...base, role: "staff" }), true);
+  assert.equal(canManageGroups({ ...base, role: "student" }), false);
+  assert.equal(canManageGroups({ ...base, role: "official" }), true);
+  assert.equal(canManageGroups({ ...base, role: "staff" }), true);
+});
+test("Ruta de artículo de News y cuenta regresiva de eventos IC", () => {
+  assert.equal(newsArticlePath("art-99"), "/news/art-99");
+  const now = Date.parse("2026-12-17T12:00:00Z");
+  assert.equal(formatEventCountdown("2026-12-17T11:00:00Z", now), "Finalizado");
+  assert.equal(formatEventCountdown("2026-12-17T12:45:00Z", now), "En 45 min");
+  assert.equal(formatEventCountdown("2026-12-17T18:00:00Z", now), "En 6 h");
+  assert.equal(formatEventCountdown("2026-12-18T14:00:00Z", now), "Mañana");
+  assert.equal(formatEventCountdown("2026-12-21T12:00:00Z", now), "En 4 días");
 });
 test("Enlace directo y permisos de gestión propia de publicación", () => {
   assert.equal(postSharePath("abc-123"), "/p/abc-123");

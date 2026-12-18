@@ -652,3 +652,56 @@ alter table public.activity_reads enable row level security;
 revoke all on public.activity_reads from public,anon,authenticated;
 grant select on public.activity_reads to authenticated;
 create policy activity_reads_own on public.activity_reads for select to authenticated using (public.is_ready() and not public.is_suspended() and profile_id=public.my_profile_id());
+
+
+-- Fase 7: Vida Escolar Interactiva (Directorio de Clubes/Pandillas, Eventos IC + RSVP, News 2.0 comentarios y reacciones).
+-- Ver migración completa en supabase/migrations/20261217000300_phase7_clubs_events_news2.sql
+create table if not exists public.academy_groups(
+ id uuid primary key default gen_random_uuid(),
+ slug text not null unique check (slug ~ '^[a-z0-9-]{2,40}$'),
+ name text not null check (length(trim(name)) between 2 and 60),
+ kind text not null check (kind in ('club','gang')),
+ description text not null default '' check (length(description)<=500),
+ hashtag text not null default '' check (hashtag='' or hashtag ~ '^[a-z0-9_]{1,40}$'),
+ meeting_info text not null default '' check (length(meeting_info)<=120),
+ leader_profile_id uuid references public.profiles(id) on delete set null,
+ created_by uuid not null references public.profiles(id),
+ created_at timestamptz not null default now()
+);
+create table if not exists public.academy_events(
+ id uuid primary key default gen_random_uuid(),
+ title text not null check (length(trim(title)) between 3 and 100),
+ description text not null default '' check (length(description)<=1000),
+ location text not null default '' check (length(location)<=100),
+ starts_at timestamptz not null,
+ category text not null default 'academia' check (category in ('festival','torneo','club','academia','especial')),
+ group_id uuid references public.academy_groups(id) on delete set null,
+ created_by uuid not null references public.profiles(id),
+ is_cancelled boolean not null default false,
+ created_at timestamptz not null default now()
+);
+create table if not exists public.event_rsvps(
+ event_id uuid not null references public.academy_events(id) on delete cascade,
+ profile_id uuid not null references public.profiles(id) on delete cascade,
+ created_at timestamptz not null default now(),
+ primary key(event_id,profile_id)
+);
+create table if not exists public.news_comments(
+ id uuid primary key default gen_random_uuid(),
+ article_id uuid not null references public.news_articles(id) on delete cascade,
+ profile_id uuid not null references public.profiles(id) on delete cascade,
+ content text not null check (length(trim(content)) between 1 and 800),
+ created_at timestamptz not null default now()
+);
+create table if not exists public.news_reactions(
+ article_id uuid not null references public.news_articles(id) on delete cascade,
+ profile_id uuid not null references public.profiles(id) on delete cascade,
+ kind text not null check (kind in ('heart','sparkles','flame')),
+ created_at timestamptz not null default now(),
+ primary key(article_id,profile_id)
+);
+alter table public.academy_groups enable row level security;
+alter table public.academy_events enable row level security;
+alter table public.event_rsvps enable row level security;
+alter table public.news_comments enable row level security;
+alter table public.news_reactions enable row level security;

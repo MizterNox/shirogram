@@ -1103,5 +1103,126 @@ await test("Fase 6: Direct con fotos R2, borrado propio, vistas previas y contad
   ).rows[0];
   assert.equal(dmMediaRow.status, "deleting");
 });
+await db.exec(
+  await readFile(
+    new URL(
+      "../supabase/migrations/20261217000300_phase7_clubs_events_news2.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  ),
+);
+await test("Fase 7: Clubes/Pandillas, Eventos IC + RSVP y comentarios/reacciones en News 2.0", async () => {
+  // Solo staff/official crean fichas oficiales de clubes/pandillas
+  await denied(() =>
+    as(
+      u1,
+      "select public.save_academy_group(null,'club-foto','Club de Fotografía','club','Desc','clubfoto','Martes 16h',null)",
+    ),
+  );
+  const groupId = (
+    await as(
+      u3,
+      "select public.save_academy_group(null,'club-foto','Club de Fotografía','club','Capturamos la vida en Shirogane','clubfoto','Martes 16:00 · Aula 2B',$1) as id",
+      [p1],
+    )
+  ).rows[0].id;
+  assert.equal(
+    (
+      await as(u1, "select name from public.academy_groups where id=$1", [
+        groupId,
+      ])
+    ).rows[0].name,
+    "Club de Fotografía",
+  );
+
+  // Solo staff/official/editores crean eventos IC; estudiantes sí pueden confirmar asistencia (RSVP)
+  await denied(() =>
+    as(
+      u2,
+      "select public.create_academy_event('Fiesta no autorizada','Desc','Patio',now()+interval '2 days','festival',null)",
+    ),
+  );
+  const eventId = (
+    await as(
+      u3,
+      "select public.create_academy_event('Festival de Otoño IC','Stands, música y concursos de clubes','Patio Central',now()+interval '3 days','festival',$1) as id",
+      [groupId],
+    )
+  ).rows[0].id;
+  await as(
+    u1,
+    "insert into public.event_rsvps(event_id,profile_id) values ($1,$2)",
+    [eventId, p1],
+  );
+  await denied(() =>
+    as(
+      u1,
+      "insert into public.event_rsvps(event_id,profile_id) values ($1,$2)",
+      [eventId, p2],
+    ),
+  );
+  assert.equal(
+    (
+      await as(
+        u2,
+        "select count(*)::int as c from public.event_rsvps where event_id=$1",
+        [eventId],
+      )
+    ).rows[0].c,
+    1,
+  );
+  await denied(() =>
+    as(u2, "select public.cancel_academy_event($1)", [eventId]),
+  );
+
+  // News 2.0: reacciones y comentarios IC sobre un artículo existente
+  const articleId = (
+    await as(
+      u3,
+      "select public.publish_news('Edición Especial del Festival','Resumen del festival','Cuerpo completo con al menos veinte caracteres reales.','cultura',null,false) as id",
+    )
+  ).rows[0].id;
+  await as(
+    u1,
+    "insert into public.news_reactions(article_id,profile_id,kind) values ($1,$2,'sparkles')",
+    [articleId, p1],
+  );
+  await as(
+    u1,
+    "update public.news_reactions set kind='flame' where article_id=$1 and profile_id=$2",
+    [articleId, p1],
+  );
+  const cId = (
+    await as(
+      u2,
+      "insert into public.news_comments(article_id,profile_id,content) values ($1,$2,'¡Allí estaremos con el club!') returning id",
+      [articleId, p2],
+    )
+  ).rows[0].id;
+  assert.equal(
+    (
+      await as(
+        u1,
+        "delete from public.news_comments where id=$1 returning id",
+        [cId],
+      )
+    ).rows.length,
+    0,
+  );
+  assert.equal(
+    (
+      await as(u2, "select id from public.news_comments where id=$1", [cId])
+    ).rows.length,
+    1,
+  );
+  await as(u2, "delete from public.news_comments where id=$1", [cId]);
+  assert.equal(
+    (
+      await as(u2, "select id from public.news_comments where id=$1", [cId])
+    ).rows.length,
+    0,
+  );
+});
 console.log(checks + " pruebas de seguridad y comportamiento aprobadas");
 await db.close();

@@ -21,6 +21,8 @@ import {
   MessageSquare,
   Newspaper,
   BookOpen,
+  UsersRound,
+  CalendarDays,
   Moon,
   Sun,
 } from "lucide-react";
@@ -54,6 +56,8 @@ import {
 import DirectPage from "./components/DirectPage";
 import NewsPage from "./components/NewsPage";
 import YearbookPage from "./components/YearbookPage";
+import ClubsPage from "./components/ClubsPage";
+import EventsPage from "./components/EventsPage";
 export default function App() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -330,6 +334,14 @@ export default function App() {
             <BookOpen size={22} />
             <span>Anuario</span>
           </NavLink>
+          <NavLink to="/clubs">
+            <UsersRound size={22} />
+            <span>Clubes</span>
+          </NavLink>
+          <NavLink to="/events">
+            <CalendarDays size={22} />
+            <span>Eventos</span>
+          </NavLink>
           {profile.role === "staff" && (
             <NavLink to="/staff">
               <ShieldCheck />
@@ -405,6 +417,12 @@ export default function App() {
           <Link to="/yearbook" aria-label="Anuario">
             <BookOpen size={20} />
           </Link>
+          <Link to="/events" aria-label="Eventos">
+            <CalendarDays size={20} />
+          </Link>
+          <Link to="/clubs" aria-label="Clubes">
+            <UsersRound size={20} />
+          </Link>
           <Link to="/explore" aria-label="Buscar">
             <Search />
           </Link>
@@ -446,7 +464,13 @@ export default function App() {
             element={<DirectPage me={profile} onRead={refreshUnread} />}
           />
           <Route path="/news" element={<NewsPage me={profile} />} />
+          <Route path="/news/:articleId" element={<NewsPage me={profile} />} />
           <Route path="/yearbook" element={<YearbookPage me={profile} />} />
+          <Route
+            path="/clubs"
+            element={<ClubsPage me={profile} refresh={refresh} />}
+          />
+          <Route path="/events" element={<EventsPage me={profile} />} />
           <Route
             path="/activity"
             element={<Activity me={profile} onRead={refreshUnread} />}

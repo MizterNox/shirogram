@@ -14,10 +14,10 @@ Documento maestro de fases acordadas con el cliente y seguimiento de validacione
 | **Fase 3 — Tiempo Real y Vida Diaria** | ✅ Completada y validada en producción | **100%** (3/3) |
 | **Fase 4 — Expansión Especial de la Academia** | ✅ Completada y validada en producción *(Resend opcional diferido)* | **100%** (3/3) |
 | **Fase 5 — Pulido UX/UI de la experiencia social base** | ✅ Completada y validada en producción | **100%** (5/5) |
-| **Fase 6 — Tiempo Real: Stories, Direct y Notificaciones** | 🚀 Desplegada en producción *(pendiente validación del usuario)* | **100%** (4/4) |
-| **Fase 7 — Vida Escolar Interactiva: Clubes, Eventos y News 2.0** | ⏳ Planificada | **0%** (0/4) |
+| **Fase 6 — Tiempo Real: Stories, Direct y Notificaciones** | ✅ Completada y validada en producción | **100%** (4/4) |
+| **Fase 7 — Vida Escolar Interactiva: Clubes, Eventos y News 2.0** | 🚀 Desplegada en producción *(pendiente validación del usuario)* | **100%** (4/4) |
 | **Fase 8 — Centro Staff Pro, PWA Móvil y Cierre de Producción** | ⏳ Planificada | **0%** (0/3) |
-| **Avance global del proyecto** | 🚧 En evolución (Fases 1–6 completadas) | **81%** (29/36) |
+| **Avance global del proyecto** | 🚧 En evolución (Fases 1–7 completadas) | **92%** (33/36) |
 
 ---
 
@@ -113,22 +113,28 @@ Documento maestro de fases acordadas con el cliente y seguimiento de validacione
 ---
 
 ## Fase 6 — Tiempo Real: Stories, Direct y Notificaciones (100%)
-**Estado:** 🚀 Migración aplicada en Supabase hospedado y desplegada en `https://shirogram.pages.dev` *(pendiente validación final del usuario)*
+**Estado:** ✅ Completada, desplegada y validada en producción (`https://shirogram.pages.dev`)
 
 - [x] **Contadores de no leídos en vivo:** badges numéricos en `Direct` y `Actividad` + vista previa del último mensaje por conversación.
 - [x] **Stories evolucionadas:** barra de progreso automática con pausa, navegación por teclado, anillo visto/no visto y respuesta rápida por Direct.
 - [x] **Direct enriquecido:** envío de fotos seguras vía R2 en chat privado, indicador *"escribiendo…"* en tiempo real y borrado de mensajes propios.
 - [x] **Autocompletado inteligente:** sugerencias rápidas de `@personajes` y `#hashtags` oficiales al escribir publicaciones o comentarios.
 
+### Alcance realizado (entregable al cliente — validado el 17 de diciembre de 2026)
+- **Notificaciones y badges en tiempo real:** contadores numéricos automáticos en **Direct** y **Actividad** (tanto en escritorio como en barra móvil) sincronizados vía Supabase Realtime, junto con vista previa del último mensaje e indicador de no leído en cada conversación.
+- **Shirogram Stories 2.0:** barra de progreso segmentada automática con pausa al mantener pulsado o al responder, control por teclado (`←`, `→`, `Espacio`, `Esc`), anillo visual diferenciado para historias nuevas vs. vistas y respuesta rápida directa al autor por Direct.
+- **Shirogram Direct enriquecido:** envío de fotografías verificadas en Cloudflare R2 con zoom Lightbox, indicador en vivo **`@usuario está escribiendo…`** y eliminación de mensajes propios con limpieza automática de medios en R2.
+- **Autocompletado inteligente `@` y `#`:** menú flotante con sugerencias de personajes reales y hashtags oficiales de Shirogane Academy al publicar, editar recuerdos o comentar.
+
 ---
 
-## Fase 7 — Vida Escolar Interactiva: Clubes, Eventos IC y Shirogane News 2.0 (0%)
-**Estado:** ⏳ Planificada
+## Fase 7 — Vida Escolar Interactiva: Clubes, Eventos IC y Shirogane News 2.0 (100%)
+**Estado:** 🚀 Migración aplicada en Supabase hospedado y desplegada en `https://shirogram.pages.dev` *(pendiente validación final del usuario)*
 
-- [ ] **Directorio de Clubes y Pandillas:** fichas oficiales con descripción IC, listado automático de miembros y filtro de publicaciones del club.
-- [ ] **Calendario y Tablón de Eventos IC:** eventos de la academia con fecha, lugar, tarjeta de próximo evento en Inicio y confirmación *Asistiré (IC)*.
-- [ ] **Shirogane News 2.0:** comentarios IC y reacciones en artículos, buscador, enlace directo `/news/:id` y archivo de ediciones.
-- [ ] **Anuario mejorado:** lightbox fotográfico en galerías/concursos e histórico de concursos finalizados y ganadores por ciclo.
+- [x] **Directorio de Clubes y Pandillas:** fichas oficiales con descripción IC, listado automático de miembros y filtro de publicaciones del club.
+- [x] **Calendario y Tablón de Eventos IC:** eventos de la academia con fecha, lugar, tarjeta de próximo evento en Inicio y confirmación *Asistiré (IC)*.
+- [x] **Shirogane News 2.0:** comentarios IC y reacciones en artículos, buscador, enlace directo `/news/:id` y archivo de ediciones.
+- [x] **Anuario mejorado:** lightbox fotográfico en galerías/concursos e histórico de concursos finalizados y ganadores por ciclo.
 
 ---
 

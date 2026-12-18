@@ -246,6 +246,79 @@ export type ProfileBadge = {
 export function canEditNews(p: Profile | null) {
   return !!(p && (p.role === "staff" || p.role === "official" || p.is_news_editor));
 }
+export function canManageGroups(p: Profile | null) {
+  return !!(p && (p.role === "staff" || p.role === "official"));
+}
+export function newsArticlePath(articleId: string) {
+  return "/news/" + encodeURIComponent(articleId);
+}
+export const eventCategories = [
+  "festival",
+  "torneo",
+  "club",
+  "academia",
+  "especial",
+] as const;
+export const eventCategoryLabels: Record<AcademyEvent["category"], string> = {
+  festival: "Festival",
+  torneo: "Torneo",
+  club: "Reunión de club",
+  academia: "Academia",
+  especial: "Evento especial",
+};
+export const newsReactionKinds = ["heart", "sparkles", "flame"] as const;
+export const newsReactionLabels: Record<NewsReactionKind, string> = {
+  heart: "Me encanta",
+  sparkles: "Destacado",
+  flame: "Tendencia",
+};
+export type NewsReactionKind = (typeof newsReactionKinds)[number];
+export type AcademyGroup = {
+  id: string;
+  slug: string;
+  name: string;
+  kind: "club" | "gang";
+  description: string;
+  hashtag: string;
+  meeting_info: string;
+  leader_profile_id: string | null;
+  created_by: string;
+  created_at: string;
+  leader?: Profile | null;
+};
+export type AcademyEvent = {
+  id: string;
+  title: string;
+  description: string;
+  location: string;
+  starts_at: string;
+  category: (typeof eventCategories)[number];
+  group_id: string | null;
+  created_by: string;
+  is_cancelled: boolean;
+  created_at: string;
+  group?: { id: string; name: string; kind: "club" | "gang" } | null;
+};
+export type NewsComment = {
+  id: string;
+  article_id: string;
+  profile_id: string;
+  content: string;
+  created_at: string;
+  profiles: Profile | null;
+};
+export function formatEventCountdown(startsAt: string, now = Date.now()) {
+  const diffMs = new Date(startsAt).getTime() - now;
+  if (diffMs <= 0) return "Finalizado";
+  const hours = Math.floor(diffMs / 3600000);
+  if (hours < 1) {
+    const mins = Math.max(1, Math.floor(diffMs / 60000));
+    return "En " + mins + " min";
+  }
+  if (hours < 24) return "En " + hours + " h";
+  const days = Math.floor(hours / 24);
+  return days === 1 ? "Mañana" : "En " + days + " días";
+}
 export function isReady(p: Profile | null) {
   return !!(
     p?.accepted_ic_rules &&

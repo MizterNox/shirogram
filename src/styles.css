@@ -3580,3 +3580,188 @@ form > button {
   color: #ddd6fe;
   border-color: rgba(167, 139, 250, 0.4);
 }
+
+/* Fase 7: Clubes/Pandillas, Eventos IC, News 2.0 y tarjeta de próximo evento */
+.campus-page {
+  max-width: 960px;
+  margin: 8px auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.campus-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.campus-toolbar .search {
+  flex: 1 1 260px;
+  margin-bottom: 0;
+}
+
+.group-detail-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: var(--shadow-card);
+}
+
+.group-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.group-meta-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-muted);
+}
+
+.group-members-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 10px;
+}
+
+.group-members-grid .person {
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--border-soft);
+  background: var(--bg);
+}
+
+.events-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.event-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.event-card h3 {
+  margin: 0;
+  font-size: 1.12rem;
+  color: var(--blue-deep);
+}
+
+.event-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+
+.event-meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.event-attendees {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-soft);
+}
+
+.attendee-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 5px;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.attendee-chip:hover {
+  border-color: var(--blue);
+  color: var(--blue);
+}
+
+.aside-event-card {
+  margin-top: 16px;
+  padding: 16px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.aside-event-card h3 {
+  margin: 0;
+  font-size: 0.96rem;
+  color: var(--blue-deep);
+}
+
+.aside-event-meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.aside-event-card .button {
+  margin-top: 4px;
+  font-size: 0.78rem;
+  padding: 8px 12px;
+}
+
+.news-engagement {
+  border-top: 1px solid var(--border-soft);
+  padding-top: 16px;
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.news-reactions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.news-comments-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.88rem;
+  color: var(--blue-deep);
+  margin-bottom: 10px;
+}
+
+:root[data-theme="night"] .group-detail-card,
+:root[data-theme="night"] .aside-event-card {
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+:root[data-theme="night"] .attendee-chip {
+  background: var(--surface-soft);
+  border-color: var(--border);
+  color: var(--text);
+}
