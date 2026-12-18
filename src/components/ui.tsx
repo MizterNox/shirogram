@@ -1,4 +1,4 @@
-import { BadgeCheck, LoaderCircle, Wind } from "lucide-react";
+import { BadgeCheck, LoaderCircle, Wind, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { Profile } from "../lib/domain";
 import { useEffect, useState, type ReactNode } from "react";
@@ -149,6 +149,47 @@ export function Toast({ message }: { message: string }) {
       {message}
     </div>
   ) : null;
+}
+export function ImageLightbox({
+  src,
+  alt,
+  onClose,
+}: {
+  src: string;
+  alt: string;
+  onClose: () => void;
+}) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  return (
+    <div
+      className="lightbox-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Vista ampliada de fotografía"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="lightbox-content">
+        <button
+          type="button"
+          className="lightbox-close"
+          onClick={onClose}
+          aria-label="Cerrar vista ampliada"
+        >
+          <X size={20} />
+        </button>
+        <img className="lightbox-img" src={src} alt={alt} />
+        {alt && <p className="lightbox-caption">{alt}</p>}
+      </div>
+    </div>
+  );
 }
 export function Empty({ children }: { children: ReactNode }) {
   return (

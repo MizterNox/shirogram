@@ -7,6 +7,8 @@ import {
   isSanctionActive,
   storyTimeLeft,
   canEditNews,
+  canManagePost,
+  postSharePath,
   validateImage,
   isReady,
 } from "./domain.ts";
@@ -78,4 +80,19 @@ test("Permiso editorial de Shirogane News", () => {
   assert.equal(canEditNews({ ...base, role: "student", is_news_editor: true }), true);
   assert.equal(canEditNews({ ...base, role: "official" }), true);
   assert.equal(canEditNews({ ...base, role: "staff" }), true);
+});
+test("Enlace directo y permisos de gestión propia de publicación", () => {
+  assert.equal(postSharePath("abc-123"), "/p/abc-123");
+  assert.equal(
+    canManagePost({ profile_id: "p1", is_anonymous: false }, { id: "p1" }),
+    true,
+  );
+  assert.equal(
+    canManagePost({ profile_id: "p1", is_anonymous: false }, { id: "p2" }),
+    false,
+  );
+  assert.equal(
+    canManagePost({ profile_id: null, is_anonymous: true }, { id: "p1" }),
+    false,
+  );
 });

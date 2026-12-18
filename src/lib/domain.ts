@@ -54,8 +54,19 @@ export type Post = {
   category: string;
   is_anonymous: boolean;
   created_at: string;
+  updated_at?: string | null;
   profiles: Profile | null;
 };
+export type ThemeMode = "light" | "night";
+export function postSharePath(postId: string) {
+  return "/p/" + encodeURIComponent(postId);
+}
+export function canManagePost(
+  post: Pick<Post, "profile_id" | "is_anonymous">,
+  me: Pick<Profile, "id"> | null,
+) {
+  return Boolean(me && !post.is_anonymous && post.profile_id === me.id);
+}
 export type Story = {
   id: string;
   profile_id: string;

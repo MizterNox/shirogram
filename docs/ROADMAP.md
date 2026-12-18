@@ -13,7 +13,11 @@ Documento maestro de fases acordadas con el cliente y seguimiento de validacione
 | **Fase 2 — Comunidad y Control Administrativo** | ✅ Completada y validada en producción | **100%** (9/9) |
 | **Fase 3 — Tiempo Real y Vida Diaria** | ✅ Completada y validada en producción | **100%** (3/3) |
 | **Fase 4 — Expansión Especial de la Academia** | ✅ Completada y validada en producción *(Resend opcional diferido)* | **100%** (3/3) |
-| **Avance global del proyecto** | ✅ 4 fases completadas | **100%** |
+| **Fase 5 — Pulido UX/UI de la experiencia social base** | 🚀 Desplegada en producción *(pendiente validación del usuario)* | **100%** (5/5) |
+| **Fase 6 — Tiempo Real: Stories, Direct y Notificaciones** | ⏳ Planificada | **0%** (0/4) |
+| **Fase 7 — Vida Escolar Interactiva: Clubes, Eventos y News 2.0** | ⏳ Planificada | **0%** (0/4) |
+| **Fase 8 — Centro Staff Pro, PWA Móvil y Cierre de Producción** | ⏳ Planificada | **0%** (0/3) |
+| **Avance global del proyecto** | 🚧 En evolución (Fases 1–5 completadas) | **69%** (25/36) |
 
 ---
 
@@ -87,3 +91,43 @@ Documento maestro de fases acordadas con el cliente y seguimiento de validacione
   - **Galerías por ciclo escolar:** álbumes organizados por ciclo/temporada donde los personajes suben recuerdos fotográficos verificados con título y cita IC.
   - **Concursos fotográficos:** apertura y cierre de concursos por staff, inscripción de 1 fotografía por personaje, votación comunitaria protegida contra auto-voto y proclamación automática de la fotografía ganadora con entrega instantánea de la insignia *Ganador Fotográfico*.
   - **Insignias de reconocimiento IC:** cuadro de honor escolar, gestión de insignias y rol *Editor News* desde el Panel Staff y exhibición de las insignias ganadas directamente en el perfil público de cada personaje.
+
+---
+
+## Fase 5 — Pulido UX/UI de la experiencia social base (100%)
+**Estado:** 🚀 Migración aplicada en Supabase hospedado y desplegada en `https://shirogram.pages.dev` *(pendiente validación final del usuario)*
+
+- [x] **Feed «Siguiendo» vs «Recientes»:** pestañas reales en Inicio respaldadas por RPC `get_following_post_ids()` con respeto estricto al anonimato.
+- [x] **Ruta directa de publicación (`/p/:postId`) y compartir real:** vista dedicada de recuerdo individual y copiado del enlace exacto desde `PostCard`.
+- [x] **Gestión propia de contenido:** edición de texto/ubicación (`edit_own_post`), eliminación propia de publicaciones con cola R2 (`delete_own_post`) y eliminación de comentarios propios.
+- [x] **Guardados (Bookmarks) privados:** tabla `public.post_bookmarks` con RLS privado por dueño, botón de guardar en `PostCard` y pestaña *Guardados* solo en el perfil propio.
+- [x] **Microinteracciones y confort visual:** doble toque/clic para dar *Me gusta* con corazón SVG animado, contador de comentarios visible, modal de Seguidores/Seguidos en perfil, lightbox/zoom fotográfico y **Modo Noche («Noche en Shirogane»)** persistente.
+
+---
+
+## Fase 6 — Tiempo Real: Stories, Direct y Notificaciones (0%)
+**Estado:** ⏳ Planificada
+
+- [ ] **Contadores de no leídos en vivo:** badges numéricos en `Direct` y `Actividad` + vista previa del último mensaje por conversación.
+- [ ] **Stories evolucionadas:** barra de progreso automática con pausa, navegación por teclado, anillo visto/no visto y respuesta rápida por Direct.
+- [ ] **Direct enriquecido:** envío de fotos seguras vía R2 en chat privado, indicador *"escribiendo…"* en tiempo real y borrado de mensajes propios.
+- [ ] **Autocompletado inteligente:** sugerencias rápidas de `@personajes` y `#hashtags` oficiales al escribir publicaciones o comentarios.
+
+---
+
+## Fase 7 — Vida Escolar Interactiva: Clubes, Eventos IC y Shirogane News 2.0 (0%)
+**Estado:** ⏳ Planificada
+
+- [ ] **Directorio de Clubes y Pandillas:** fichas oficiales con descripción IC, listado automático de miembros y filtro de publicaciones del club.
+- [ ] **Calendario y Tablón de Eventos IC:** eventos de la academia con fecha, lugar, tarjeta de próximo evento en Inicio y confirmación *Asistiré (IC)*.
+- [ ] **Shirogane News 2.0:** comentarios IC y reacciones en artículos, buscador, enlace directo `/news/:id` y archivo de ediciones.
+- [ ] **Anuario mejorado:** lightbox fotográfico en galerías/concursos e histórico de concursos finalizados y ganadores por ciclo.
+
+---
+
+## Fase 8 — Centro Staff Pro, PWA Móvil y Cierre de Producción (0%)
+**Estado:** ⏳ Planificada
+
+- [ ] **Panel Staff por pestañas y métricas:** secciones organizadas (*Reportes*, *Cuentas y Sanciones*, *Incidencias*, *Auditoría*), tarjeta de métricas clave e historial de sanciones revocadas.
+- [ ] **App instalable (PWA):** `manifest.webmanifest`, icono `ShiroMark` y metadatos móviles para instalación en Android/iOS.
+- [ ] **Cierre de producción opcional:** activación de correo Resend con secretos reales y preparación para dominio propio de medios.

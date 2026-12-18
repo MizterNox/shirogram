@@ -616,3 +616,21 @@ alter table private.incident_mail_tickets enable row level security;
 alter table private.incident_digests enable row level security;
 alter table private.incident_mail_state enable row level security;
 revoke all on private.incident_mail_tickets,private.incident_digests,private.incident_mail_state from public,anon,authenticated,service_role;
+
+
+-- Fase 5: Pulido UX/UI de la experiencia social base (bookmarks privados, Siguiendo, edición/eliminación propia).
+-- Ver migración completa en supabase/migrations/20261217000100_phase5_social_ux.sql
+alter table public.posts add column if not exists updated_at timestamptz;
+create table if not exists public.post_bookmarks(
+ profile_id uuid not null references public.profiles(id) on delete cascade,
+ post_id uuid not null references public.posts(id) on delete cascade,
+ created_at timestamptz not null default now(),
+ primary key(profile_id,post_id)
+);
+create index if not exists post_bookmarks_profile_created on public.post_bookmarks(profile_id,created_at desc);
+alter table public.post_bookmarks enable row level security;
+revoke all on public.post_bookmarks from public,anon,authenticated;
+grant select,insert,delete on public.post_bookmarks to authenticated;
+create policy bookmarks_read on public.post_bookmarks for select to authenticated using (public.is_ready() and not public.is_suspended() and profile_id=public.my_profile_id());
+create policy bookmarks_add on public.post_bookmarks for insert to authenticated with check (public.is_ready() and not public.is_suspended() and profile_id=public.my_profile_id());
+create policy bookmarks_remove on public.post_bookmarks for delete to authenticated using (public.is_ready() and not public.is_suspended() and profile_id=public.my_profile_id());

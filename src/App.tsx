@@ -21,6 +21,8 @@ import {
   MessageSquare,
   Newspaper,
   BookOpen,
+  Moon,
+  Sun,
 } from "lucide-react";
 import type { Session } from "@supabase/supabase-js";
 import { configured, db, result, supabase } from "./lib/supabase";
@@ -31,6 +33,7 @@ import {
   sanctionLabels,
   type Profile,
   type Sanction,
+  type ThemeMode,
 } from "./lib/domain";
 import { RulesContent, RulesPage } from "./components/RulesContent";
 import {
@@ -39,7 +42,15 @@ import {
 } from "./components/ServiceInformation";
 import { IncidentAlert } from "./components/IncidentsPanel";
 import { Avatar, ErrorBox, Loading, ShiroMark } from "./components/ui";
-import { Feed, Explore, Activity, ProfilePage, Publish, Staff } from "./pages";
+import {
+  Feed,
+  Explore,
+  Activity,
+  ProfilePage,
+  PostDetailPage,
+  Publish,
+  Staff,
+} from "./pages";
 import DirectPage from "./components/DirectPage";
 import NewsPage from "./components/NewsPage";
 import YearbookPage from "./components/YearbookPage";
@@ -51,7 +62,27 @@ export default function App() {
   const [sanctions, setSanctions] = useState<Sanction[]>([]);
   const [loading, setLoading] = useState(configured);
   const [signingOut, setSigningOut] = useState(false);
+  const [theme, setTheme] = useState<ThemeMode>(() => {
+    try {
+      return window.localStorage.getItem("shirogram-theme") === "night"
+        ? "night"
+        : "light";
+    } catch {
+      return "light";
+    }
+  });
   const [error, setError] = useState<unknown>();
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      window.localStorage.setItem("shirogram-theme", theme);
+    } catch {
+      // Sin almacenamiento local disponible
+    }
+  }, [theme]);
+  function toggleTheme() {
+    setTheme((prev) => (prev === "night" ? "light" : "night"));
+  }
   async function handleSignOut() {
     if (signingOut) return;
     setSigningOut(true);
@@ -252,14 +283,30 @@ export default function App() {
               <small>@{profile.username}</small>
             </span>
           </Link>
-          <button
-            type="button"
-            className="signout"
-            disabled={signingOut}
-            onClick={() => void handleSignOut()}
-          >
-            <LogOut size={17} /> {signingOut ? "Saliendo…" : "Cerrar sesión"}
-          </button>
+          <div className="sidebar-actions">
+            <button
+              type="button"
+              className="theme-toggle"
+              onClick={toggleTheme}
+              aria-pressed={theme === "night"}
+              aria-label={
+                theme === "night"
+                  ? "Cambiar a modo claro"
+                  : "Cambiar a modo noche"
+              }
+            >
+              {theme === "night" ? <Sun size={16} /> : <Moon size={16} />}
+              {theme === "night" ? "Modo claro" : "Noche en Shirogane"}
+            </button>
+            <button
+              type="button"
+              className="signout"
+              disabled={signingOut}
+              onClick={() => void handleSignOut()}
+            >
+              <LogOut size={17} /> {signingOut ? "Saliendo…" : "Cerrar sesión"}
+            </button>
+          </div>
         </div>
       </aside>
       <div className="main-column">
@@ -292,6 +339,19 @@ export default function App() {
           </Link>
           <button
             type="button"
+            className="icon-button"
+            aria-label={
+              theme === "night"
+                ? "Cambiar a modo claro"
+                : "Cambiar a modo noche"
+            }
+            title={theme === "night" ? "Modo claro" : "Noche en Shirogane"}
+            onClick={toggleTheme}
+          >
+            {theme === "night" ? <Sun size={20} /> : <Moon size={20} />}
+          </button>
+          <button
+            type="button"
             className="icon-button mobile-signout"
             aria-label="Cerrar sesión"
             title="Cerrar sesión"
@@ -303,6 +363,7 @@ export default function App() {
         </header>
         <Routes>
           <Route path="/" element={<Feed me={profile} />} />
+          <Route path="/p/:postId" element={<PostDetailPage me={profile} />} />
           <Route path="/explore" element={<Explore me={profile} />} />
           <Route path="/publish" element={<Publish me={profile} />} />
           <Route path="/direct" element={<DirectPage me={profile} />} />

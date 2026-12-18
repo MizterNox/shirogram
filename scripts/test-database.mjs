@@ -920,5 +920,113 @@ await test("Correo de incidencias (Resend): solo backend, ticket único y snapsh
     "sent",
   );
 });
+await db.exec(
+  await readFile(
+    new URL(
+      "../supabase/migrations/20261217000100_phase5_social_ux.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  ),
+);
+await test("Fase 5: guardados privados, feed Siguiendo y gestión propia de publicaciones", async () => {
+  const mkPost = async (user, profile, caption, anon = false) => {
+    const media = (
+      await db.query("select public.media_reserve($1,256,'image/jpeg') as m", [
+        profile,
+      ])
+    ).rows[0].m;
+    await db.query("select public.media_ready($1,$2,$3,$4)", [
+      media.id,
+      profile,
+      "images/" + media.id + ".jpg",
+      "https://images.example/" + media.id + ".jpg",
+    ]);
+    const pid = (
+      await as(
+        user,
+        "select public.create_post($1,$2,'Biblioteca','School moments',$3) as id",
+        [media.id, caption, anon],
+      )
+    ).rows[0].id;
+    return { pid, mediaId: media.id };
+  };
+
+  const own = await mkPost(u1, p1, "Primera foto #Shirogane");
+  const anon = await mkPost(u1, p1, "Confesión secreta de prueba", true);
+  await as(
+    u2,
+    "insert into public.follows(follower_id,following_id) values ($1,$2) on conflict do nothing",
+    [p2, p1],
+  );
+
+  // Feed Siguiendo incluye publicaciones visibles del seguido, jamás confesiones anónimas
+  const followingIds = (
+    await as(u2, "select post_id from public.get_following_post_ids(20,0)")
+  ).rows.map((r) => r.post_id);
+  assert(followingIds.includes(own.pid));
+  assert(!followingIds.includes(anon.pid));
+
+  // Bookmarks privados: u2 guarda, u1 no puede leer ni suplantar
+  await as(
+    u2,
+    "insert into public.post_bookmarks(profile_id,post_id) values ($1,$2)",
+    [p2, own.pid],
+  );
+  await as(
+    u2,
+    "insert into public.post_bookmarks(profile_id,post_id) values ($1,$2)",
+    [p2, anon.pid],
+  );
+  assert.equal(
+    (await as(u2, "select * from public.post_bookmarks")).rows.length,
+    2,
+  );
+  assert.equal(
+    (await as(u1, "select * from public.post_bookmarks")).rows.length,
+    0,
+  );
+  await denied(() =>
+    as(
+      u1,
+      "insert into public.post_bookmarks(profile_id,post_id) values ($1,$2)",
+      [p2, own.pid],
+    ),
+  );
+
+  // Edición propia: solo el autor puede editar; sincroniza hashtags y updated_at
+  await denied(() =>
+    as(u2, "select public.edit_own_post($1,'Intento ajeno','Patio')", [own.pid]),
+  );
+  await as(
+    u1,
+    "select public.edit_own_post($1,'Foto editada #Clubes','Azotea')",
+    [own.pid],
+  );
+  const edited = (
+    await as(
+      u1,
+      "select caption, location, hashtags, updated_at from public.posts where id=$1",
+      [own.pid],
+    )
+  ).rows[0];
+  assert.equal(edited.caption, "Foto editada #Clubes");
+  assert.equal(edited.location, "Azotea");
+  assert(edited.hashtags.includes("clubes"));
+  assert(edited.updated_at !== null);
+
+  // Eliminación propia: otro usuario no puede borrar; el autor sí y encola limpieza R2
+  await denied(() => as(u2, "select public.delete_own_post($1)", [own.pid]));
+  await as(u1, "select public.delete_own_post($1)", [own.pid]);
+  assert.equal(
+    (await as(u1, "select * from public.posts where id=$1", [own.pid])).rows
+      .length,
+    0,
+  );
+  const mediaRow = (
+    await db.query("select status from private.media where id=$1", [own.mediaId])
+  ).rows[0];
+  assert.equal(mediaRow.status, "deleting");
+});
 console.log(checks + " pruebas de seguridad y comportamiento aprobadas");
 await db.close();

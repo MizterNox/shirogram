@@ -24,7 +24,15 @@ import {
   type ProfileBadge,
   type YearbookEntry,
 } from "../lib/domain";
-import { Avatar, Empty, ErrorBox, Loading, Name, useLoad } from "./ui";
+import {
+  Avatar,
+  Empty,
+  ErrorBox,
+  ImageLightbox,
+  Loading,
+  Name,
+  useLoad,
+} from "./ui";
 
 export function BadgeIcon({ icon }: { icon: ProfileBadge["icon"] }) {
   switch (icon) {
@@ -97,6 +105,7 @@ export default function YearbookPage({ me }: { me: Profile }) {
 function YearbookGallery({ me }: { me: Profile }) {
   const [cycle, setCycle] = useState<string>(yearbookCycles[0]);
   const [adding, setAdding] = useState(false);
+  const [zoom, setZoom] = useState<{ src: string; alt: string } | null>(null);
   const [file, setFile] = useState<File>();
   const [preview, setPreview] = useState("");
   const [busy, setBusy] = useState(false);
@@ -253,7 +262,8 @@ function YearbookGallery({ me }: { me: Profile }) {
                 src={item.image_url}
                 alt={item.title}
                 loading="lazy"
-                className="news-card-img"
+                className="news-card-img zoomable-img"
+                onClick={() => setZoom({ src: item.image_url, alt: item.title })}
               />
               <div className="news-card-body">
                 <span className="pill blue">{item.cycle}</span>
@@ -285,6 +295,13 @@ function YearbookGallery({ me }: { me: Profile }) {
         <Empty>
           Aún no hay recuerdos en {cycle}. Sube la primera fotografía del ciclo.
         </Empty>
+      )}
+      {zoom && (
+        <ImageLightbox
+          src={zoom.src}
+          alt={zoom.alt}
+          onClose={() => setZoom(null)}
+        />
       )}
     </section>
   );

@@ -11,12 +11,21 @@ import {
   type NewsArticle,
   type Profile,
 } from "../lib/domain";
-import { Avatar, Empty, ErrorBox, Loading, Name, useLoad } from "./ui";
+import {
+  Avatar,
+  Empty,
+  ErrorBox,
+  ImageLightbox,
+  Loading,
+  Name,
+  useLoad,
+} from "./ui";
 
 export default function NewsPage({ me }: { me: Profile }) {
   const [section, setSection] = useState("");
   const [selected, setSelected] = useState<NewsArticle | null>(null);
   const [composing, setComposing] = useState(false);
+  const [zoom, setZoom] = useState<{ src: string; alt: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
 
@@ -137,9 +146,15 @@ export default function NewsPage({ me }: { me: Profile }) {
           )}
           {selected.cover_image_url && (
             <img
-              className="news-cover"
+              className="news-cover zoomable-img"
               src={selected.cover_image_url}
               alt={selected.title}
+              onClick={() =>
+                setZoom({
+                  src: selected.cover_image_url!,
+                  alt: selected.title,
+                })
+              }
             />
           )}
           <div className="news-body">{selected.body}</div>
@@ -225,6 +240,13 @@ export default function NewsPage({ me }: { me: Profile }) {
         <Empty>
           Todavía no hay publicaciones en esta sección de Shirogane News.
         </Empty>
+      )}
+      {zoom && (
+        <ImageLightbox
+          src={zoom.src}
+          alt={zoom.alt}
+          onClose={() => setZoom(null)}
+        />
       )}
     </main>
   );

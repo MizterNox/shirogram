@@ -18,6 +18,9 @@ import {
   Award,
   Newspaper,
   LogOut,
+  Bookmark,
+  ArrowLeft,
+  Users,
 } from "lucide-react";
 import { db, result, uploadImage } from "./lib/supabase";
 import {
@@ -69,6 +72,7 @@ export function Feed({
   embedded?: boolean;
 }) {
   const [posts, setPosts] = useState<Post[]>([]);
+  const [feedScope, setFeedScope] = useState<"recent" | "following">("recent");
   const [loading, setLoading] = useState(true);
   const [more, setMore] = useState(true);
   const [error, setError] = useState<unknown>();
@@ -83,7 +87,25 @@ export function Feed({
     const gen = reset ? ++generation.current : generation.current;
     try {
       let rows: Post[] = [];
-      if (sort === "popular" && !profileId) {
+      if (!embedded && feedScope === "following" && !profileId) {
+        const offset = reset ? 0 : posts.length;
+        const ranked = (await result(
+          db().rpc("get_following_post_ids", {
+            p_limit: 12,
+            p_offset: offset,
+          }),
+        )) as Array<{ post_id: string }>;
+        const ids = ranked.map((r) => r.post_id);
+        if (ids.length) {
+          const fetched = (await result(
+            db().from("posts").select(postSelect).in("id", ids),
+          )) as unknown as Post[];
+          const byId = new Map(fetched.map((item) => [item.id, item]));
+          rows = ids
+            .map((id) => byId.get(id))
+            .filter((item): item is Post => Boolean(item));
+        }
+      } else if (sort === "popular" && !profileId) {
         const offset = reset ? 0 : posts.length;
         const ranked = (await result(
           db().rpc("get_popular_post_ids", {
@@ -145,7 +167,7 @@ export function Feed({
       generation.current++;
       lock.current = false;
     };
-  }, [category, cleanTag, sort, profileId]);
+  }, [category, cleanTag, sort, profileId, feedScope, embedded]);
   return (
     <div className={"feed-layout" + (embedded ? " feed-embedded" : "")}>
       <main>
@@ -163,8 +185,25 @@ export function Feed({
                 <ImagePlus size={18} /> Crear publicación
               </Link>
             </div>
-            <div className="feed-tabs">
-              <span className="active">Lo más reciente</span>
+            <div className="feed-tabs" role="tablist" aria-label="Vista del muro">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={feedScope === "recent"}
+                className={"tab-link " + (feedScope === "recent" ? "active" : "")}
+                onClick={() => setFeedScope("recent")}
+              >
+                Lo más reciente
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={feedScope === "following"}
+                className={"tab-link " + (feedScope === "following" ? "active" : "")}
+                onClick={() => setFeedScope("following")}
+              >
+                <Users size={15} /> Siguiendo
+              </button>
               <Link to="/explore">Descubre la academia</Link>
             </div>
           </>
@@ -172,12 +211,33 @@ export function Feed({
         {!category && !cleanTag && !profileId && <StoriesBar me={me} />}
         <ErrorBox error={error} />
         {posts.map((p) => (
-          <PostCard key={p.id} post={p} me={me} />
+          <PostCard
+            key={p.id}
+            post={p}
+            me={me}
+            onUpdated={(updated) =>
+              setPosts((prev) =>
+                prev.map((item) => (item.id === updated.id ? updated : item)),
+              )
+            }
+            onDeleted={(deletedId) =>
+              setPosts((prev) => prev.filter((item) => item.id !== deletedId))
+            }
+          />
         ))}
         {loading && <FeedSkeleton count={posts.length ? 1 : 2} />}
         {!loading && !posts.length && !error && (
           <Empty>
-            Aún no hay recuerdos. Sé la primera persona en publicar.
+            {!embedded && feedScope === "following" ? (
+              <>
+                Aún no sigues personajes con recuerdos publicados.{" "}
+                <Link to="/explore" className="hashtag">
+                  Explorar la academia
+                </Link>
+              </>
+            ) : (
+              "Aún no hay recuerdos. Sé la primera persona en publicar."
+            )}
           </Empty>
         )}
         {!loading && more && (
@@ -519,6 +579,53 @@ export function Publish({ me }: { me: Profile }) {
     </main>
   );
 }
+export function PostDetailPage({ me }: { me: Profile }) {
+  const { postId } = useParams();
+  const navigate = useNavigate();
+  const detail = useLoad(async () => {
+    if (!postId) return null;
+    return (await result(
+      db().from("posts").select(postSelect).eq("id", postId).maybeSingle(),
+    )) as unknown as Post | null;
+  }, [postId]);
+
+  return (
+    <main className="post-detail-page">
+      <div className="page-heading">
+        <div>
+          <span className="eyebrow">RECUERDO INDIVIDUAL · SHIROGRAM</span>
+          <h1>Publicación</h1>
+        </div>
+        <button
+          type="button"
+          className="secondary"
+          onClick={() => navigate(-1)}
+        >
+          <ArrowLeft size={16} /> Volver
+        </button>
+      </div>
+      <ErrorBox error={detail.error} />
+      {detail.loading ? (
+        <FeedSkeleton count={1} />
+      ) : detail.data ? (
+        <PostCard
+          post={detail.data}
+          me={me}
+          defaultShowComments
+          onUpdated={(updated) => detail.setData(updated)}
+          onDeleted={() => navigate("/", { replace: true })}
+        />
+      ) : (
+        <Empty>
+          Esta publicación ya no existe o fue retirada.{" "}
+          <Link to="/" className="hashtag">
+            Volver al inicio
+          </Link>
+        </Empty>
+      )}
+    </main>
+  );
+}
 export function ProfilePage({
   me,
   refresh,
@@ -533,6 +640,10 @@ export function ProfilePage({
   const { username } = useParams();
   const [edit, setEdit] = useState(false);
   const [selected, setSelected] = useState<Post>();
+  const [tab, setTab] = useState<"posts" | "saved">("posts");
+  const [followModal, setFollowModal] = useState<"followers" | "following" | null>(
+    null,
+  );
   const [error, setError] = useState<unknown>();
   const [busy, setBusy] = useState(false);
   const [avatarFile, setAvatarFile] = useState<File>();
@@ -584,6 +695,8 @@ export function ProfilePage({
     setLimit(24);
     setSelected(undefined);
     setEdit(false);
+    setTab("posts");
+    setFollowModal(null);
   }, [username]);
   const grid = useLoad(
     async () =>
@@ -599,6 +712,20 @@ export function ProfilePage({
       )) as unknown as Post[],
     [username, limit],
   );
+  const savedGrid = useLoad(async () => {
+    if (username !== me.username) return [];
+    const rows = (await result(
+      db()
+        .from("post_bookmarks")
+        .select("created_at,posts(" + postSelect + ")")
+        .eq("profile_id", me.id)
+        .order("created_at", { ascending: false })
+        .limit(48),
+    )) as unknown as Array<{ posts: Post | null }>;
+    return rows
+      .map((r) => r.posts)
+      .filter((item): item is Post => Boolean(item));
+  }, [username, me.username, me.id]);
   async function follow() {
     if (!info.data) return;
     setBusy(true);
@@ -675,12 +802,20 @@ export function ProfilePage({
             <span>
               <strong>{posts}</strong> publicaciones
             </span>
-            <span>
+            <button
+              type="button"
+              className="stat-button"
+              onClick={() => setFollowModal("followers")}
+            >
               <strong>{followers}</strong> seguidores
-            </span>
-            <span>
+            </button>
+            <button
+              type="button"
+              className="stat-button"
+              onClick={() => setFollowModal("following")}
+            >
               <strong>{following}</strong> seguidos
-            </span>
+            </button>
           </div>
           <p>
             {p.character_age} años · {p.grade_course}
@@ -808,51 +943,210 @@ export function ProfilePage({
           <button disabled={busy}>Guardar perfil</button>
         </form>
       )}
-      <div className="feed-tabs">
-        <span className="active">
-          <Camera size={16} /> Sus recuerdos
-        </span>
-      </div>
-      <ErrorBox error={grid.error} />
-      {grid.loading ? (
-        <Loading />
-      ) : grid.data?.filter((post) => post.profile_id === p.id).length ? (
-        <div className="photo-grid">
-          {grid.data
-            .filter((post) => post.profile_id === p.id)
-            .map((post) => (
-              <button
-                key={post.id}
-                onClick={() => setSelected(post)}
-                aria-label={"Abrir publicación: " + post.caption.slice(0, 60)}
-              >
-                <img
-                  src={post.image_url}
-                  alt={post.caption || "Recuerdo de la academia"}
-                  loading="lazy"
-                />
-              </button>
-            ))}
-        </div>
-      ) : (
-        <Empty>Los recuerdos de este personaje aparecerán aquí.</Empty>
-      )}
-      {posts > limit && (
+      <div className="feed-tabs" role="tablist" aria-label="Galería del perfil">
         <button
-          className="secondary load-more"
-          onClick={() => setLimit((n) => n + 24)}
+          type="button"
+          role="tab"
+          aria-selected={tab === "posts"}
+          className={"tab-link " + (tab === "posts" ? "active" : "")}
+          onClick={() => setTab("posts")}
         >
-          Cargar más fotografías
+          <Camera size={16} /> Sus recuerdos
         </button>
+        {own && (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "saved"}
+            className={"tab-link " + (tab === "saved" ? "active" : "")}
+            onClick={() => {
+              setTab("saved");
+              savedGrid.reload();
+            }}
+          >
+            <Bookmark size={16} /> Guardados
+          </button>
+        )}
+      </div>
+      {tab === "posts" ? (
+        <>
+          <ErrorBox error={grid.error} />
+          {grid.loading ? (
+            <Loading />
+          ) : grid.data?.filter((post) => post.profile_id === p.id).length ? (
+            <div className="photo-grid">
+              {grid.data
+                .filter((post) => post.profile_id === p.id)
+                .map((post) => (
+                  <button
+                    key={post.id}
+                    onClick={() => setSelected(post)}
+                    aria-label={"Abrir publicación: " + post.caption.slice(0, 60)}
+                  >
+                    <img
+                      src={post.image_url}
+                      alt={post.caption || "Recuerdo de la academia"}
+                      loading="lazy"
+                    />
+                  </button>
+                ))}
+            </div>
+          ) : (
+            <Empty>Los recuerdos de este personaje aparecerán aquí.</Empty>
+          )}
+          {posts > limit && (
+            <button
+              className="secondary load-more"
+              onClick={() => setLimit((n) => n + 24)}
+            >
+              Cargar más fotografías
+            </button>
+          )}
+        </>
+      ) : (
+        <>
+          <ErrorBox error={savedGrid.error} />
+          {savedGrid.loading ? (
+            <Loading />
+          ) : savedGrid.data?.length ? (
+            <div className="photo-grid">
+              {savedGrid.data.map((post) => (
+                <button
+                  key={post.id}
+                  onClick={() => setSelected(post)}
+                  aria-label={"Abrir guardado: " + post.caption.slice(0, 60)}
+                >
+                  <img
+                    src={post.image_url}
+                    alt={post.caption || "Recuerdo guardado"}
+                    loading="lazy"
+                  />
+                </button>
+              ))}
+            </div>
+          ) : (
+            <Empty>
+              Aún no guardaste recuerdos. Pulsa el icono de marcador en cualquier
+              publicación para tenerla aquí (solo tú puedes ver esta lista).
+            </Empty>
+          )}
+        </>
       )}
       {selected && (
         <PostDialog
           post={selected}
           me={me}
           close={() => setSelected(undefined)}
+          onUpdated={(updated) => {
+            setSelected(updated);
+            grid.reload();
+            if (own) savedGrid.reload();
+          }}
+          onDeleted={() => {
+            setSelected(undefined);
+            grid.reload();
+            info.reload();
+            if (own) savedGrid.reload();
+          }}
+          onBookmarkChange={() => {
+            if (own) savedGrid.reload();
+          }}
+        />
+      )}
+      {followModal && (
+        <FollowListModal
+          profileId={p.id}
+          mode={followModal}
+          close={() => setFollowModal(null)}
         />
       )}
     </main>
+  );
+}
+function FollowListModal({
+  profileId,
+  mode,
+  close,
+}: {
+  profileId: string;
+  mode: "followers" | "following";
+  close: () => void;
+}) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [close]);
+
+  const list = useLoad(async () => {
+    if (mode === "followers") {
+      const rows = (await result(
+        db()
+          .from("follows")
+          .select("profiles!follows_follower_id_fkey(*)")
+          .eq("following_id", profileId)
+          .order("created_at", { ascending: false })
+          .limit(100),
+      )) as unknown as Array<{ profiles: Profile | null }>;
+      return rows
+        .map((r) => r.profiles)
+        .filter((item): item is Profile => Boolean(item));
+    }
+    const rows = (await result(
+      db()
+        .from("follows")
+        .select("profiles!follows_following_id_fkey(*)")
+        .eq("follower_id", profileId)
+        .order("created_at", { ascending: false })
+        .limit(100),
+    )) as unknown as Array<{ profiles: Profile | null }>;
+    return rows
+      .map((r) => r.profiles)
+      .filter((item): item is Profile => Boolean(item));
+  }, [profileId, mode]);
+
+  return (
+    <div
+      className="story-modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-label={mode === "followers" ? "Seguidores" : "Seguidos"}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) close();
+      }}
+    >
+      <div className="follow-modal">
+        <div className="staff-person-row">
+          <h2>{mode === "followers" ? "Seguidores" : "Seguidos"}</h2>
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="Cerrar lista"
+            onClick={close}
+          >
+            <X size={20} />
+          </button>
+        </div>
+        <ErrorBox error={list.error} />
+        {list.loading ? (
+          <Loading />
+        ) : list.data?.length ? (
+          <div className="follow-modal-list" onClick={close}>
+            {list.data.map((person) => (
+              <Person key={person.id} profile={person} />
+            ))}
+          </div>
+        ) : (
+          <Empty>
+            {mode === "followers"
+              ? "Todavía no tiene seguidores."
+              : "Todavía no sigue a ningún personaje."}
+          </Empty>
+        )}
+      </div>
+    </div>
   );
 }
 function MessageUserButton({ otherId }: { otherId: string }) {
@@ -879,10 +1173,16 @@ function PostDialog({
   post,
   me,
   close,
+  onUpdated,
+  onDeleted,
+  onBookmarkChange,
 }: {
   post: Post;
   me: Profile;
   close: () => void;
+  onUpdated?: (post: Post) => void;
+  onDeleted?: (postId: string) => void;
+  onBookmarkChange?: (postId: string, saved: boolean) => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -905,7 +1205,13 @@ function PostDialog({
         >
           <X size={20} />
         </button>
-        <PostCard post={post} me={me} />
+        <PostCard
+          post={post}
+          me={me}
+          onUpdated={onUpdated}
+          onDeleted={onDeleted}
+          onBookmarkChange={onBookmarkChange}
+        />
       </div>
     </dialog>
   );
