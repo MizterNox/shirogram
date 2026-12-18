@@ -23,6 +23,9 @@ import {
   Users,
   CalendarDays,
   MapPin,
+  Flag,
+  AlertTriangle,
+  ClipboardList,
 } from "lucide-react";
 import { db, result, uploadImage } from "./lib/supabase";
 import {
@@ -1442,12 +1445,46 @@ export function Activity({
   );
 }
 export function Staff() {
+  const [tab, setTab] = useState<
+    "reports" | "accounts" | "incidents" | "audit"
+  >("reports");
+  const [sanctionView, setSanctionView] = useState<"active" | "history">(
+    "active",
+  );
+  const [logFilter, setLogFilter] = useState("");
   const [error, setError] = useState<unknown>();
   const [busy, setBusy] = useState(false);
   const [author, setAuthor] = useState("");
   const [term, setTerm] = useState("");
   const [sanctionTarget, setSanctionTarget] = useState<string | null>(null);
   const [badgeTarget, setBadgeTarget] = useState<string | null>(null);
+
+  const metrics = useLoad(async () => {
+    const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString();
+    const [profilesRes, postsRes, pendingReportsRes, openIncidents] =
+      await Promise.all([
+        db()
+          .from("profiles")
+          .select("*", { count: "exact", head: true })
+          .eq("accepted_ic_rules", true),
+        db()
+          .from("posts")
+          .select("*", { count: "exact", head: true })
+          .gte("created_at", weekAgo),
+        db()
+          .from("reports")
+          .select("*", { count: "exact", head: true })
+          .eq("status", "pending"),
+        result(db().rpc("count_incidents")) as Promise<number>,
+      ]);
+    return {
+      activeProfiles: profilesRes.count || 0,
+      weeklyPosts: postsRes.count || 0,
+      pendingReports: pendingReportsRes.count || 0,
+      openIncidents: Number(openIncidents || 0),
+    };
+  }, []);
+
   const reports = useLoad(
     async () =>
       await result(
@@ -1478,9 +1515,8 @@ export function Staff() {
         db()
           .from("sanctions")
           .select("*,target:profiles!sanctions_profile_id_fkey(username,full_name)")
-          .is("revoked_at", null)
           .order("created_at", { ascending: false })
-          .limit(50),
+          .limit(100),
       )) as Array<
         Sanction & { target: { username: string; full_name: string } | null }
       >,
@@ -1493,7 +1529,7 @@ export function Staff() {
           .from("moderation_log")
           .select("*")
           .order("created_at", { ascending: false })
-          .limit(20),
+          .limit(60),
       ),
     [],
   );
@@ -1507,6 +1543,7 @@ export function Staff() {
       reports.reload();
       people.reload();
       logs.reload();
+      metrics.reload();
     } catch (e) {
       setError(e);
     } finally {
@@ -1561,7 +1598,10 @@ export function Staff() {
     setError(undefined);
     try {
       await result(
-        db().rpc("set_news_editor", { p_profile: profileId, p_value: nextValue }),
+        db().rpc("set_news_editor", {
+          p_profile: profileId,
+          p_value: nextValue,
+        }),
       );
       people.reload();
       logs.reload();
@@ -1615,237 +1655,382 @@ export function Staff() {
   const activeSanctions = (sanctions.data || []).filter((s) =>
     isSanctionActive(s),
   );
+  const historySanctions = (sanctions.data || []).filter(
+    (s) => !isSanctionActive(s),
+  );
+  const shownSanctions =
+    sanctionView === "active" ? activeSanctions : historySanctions;
+  const filteredLogs = (logs.data || []).filter((l) =>
+    !logFilter.trim()
+      ? true
+      : l.action.toLowerCase().includes(logFilter.trim().toLowerCase()),
+  );
+
   return (
     <main className="staff-page">
       <span className="eyebrow">
-        <ShieldCheck size={16} /> MODERACIÓN
+        <ShieldCheck size={16} /> CENTRO STAFF · SHIROGANE ACADEMY
       </span>
       <h1>Cuidemos la academia.</h1>
-      <p>Acciones reservadas al staff y registradas para auditoría.</p>
-      <IncidentsPanel />
-      <ErrorBox error={error} />
+      <p>
+        Panel de operación, métricas en vivo y acciones auditadas reservadas al
+        staff.
+      </p>
+
+      <section className="staff-metrics" aria-label="Resumen de la academia">
+        <div className="metric-card">
+          <small>Personajes activos</small>
+          <strong>{metrics.data?.activeProfiles ?? "—"}</strong>
+        </div>
+        <div className="metric-card">
+          <small>Publicaciones (7 días)</small>
+          <strong>{metrics.data?.weeklyPosts ?? "—"}</strong>
+        </div>
+        <div className="metric-card">
+          <small>Reportes pendientes</small>
+          <strong>{metrics.data?.pendingReports ?? "—"}</strong>
+        </div>
+        <div className="metric-card">
+          <small>Incidencias abiertas</small>
+          <strong>{metrics.data?.openIncidents ?? "—"}</strong>
+        </div>
+      </section>
+
+      <div
+        className="explore-mode staff-tabs"
+        role="tablist"
+        aria-label="Secciones del panel staff"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "reports"}
+          className={tab === "reports" ? "" : "secondary"}
+          onClick={() => setTab("reports")}
+        >
+          <Flag size={15} /> Reportes ({reports.data?.length ?? 0})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "accounts"}
+          className={tab === "accounts" ? "" : "secondary"}
+          onClick={() => setTab("accounts")}
+        >
+          <Gavel size={15} /> Cuentas y Sanciones ({activeSanctions.length})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "incidents"}
+          className={tab === "incidents" ? "" : "secondary"}
+          onClick={() => setTab("incidents")}
+        >
+          <AlertTriangle size={15} /> Incidencias (
+          {metrics.data?.openIncidents ?? 0})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "audit"}
+          className={tab === "audit" ? "" : "secondary"}
+          onClick={() => setTab("audit")}
+        >
+          <ClipboardList size={15} /> Auditoría
+        </button>
+      </div>
+
+      <ErrorBox error={error || metrics.error} />
       {author && (
         <p className="private-notice" role="status">
           {author}
         </p>
       )}
-      <h2>Reportes pendientes</h2>
-      {reports.loading ? (
-        <Loading />
-      ) : reports.data?.length ? (
-        reports.data.map((r) => (
-          <section className="report-card" key={r.id}>
-            <span className="pill">Pendiente</span>
-            <p>{r.reason}</p>
-            <small>{new Date(r.created_at).toLocaleString("es")}</small>
-            {r.posts && (
-              <>
-                <p>{r.posts.caption}</p>
-                <img src={r.posts.image_url} alt="Publicación reportada" />
+
+      {tab === "reports" && (
+        <section>
+          <h2>Reportes pendientes</h2>
+          {reports.loading ? (
+            <Loading />
+          ) : reports.data?.length ? (
+            reports.data.map((r) => (
+              <section className="report-card" key={r.id}>
+                <span className="pill">Pendiente</span>
+                <p>{r.reason}</p>
+                <small>{new Date(r.created_at).toLocaleString("es")}</small>
+                {r.posts && (
+                  <>
+                    <p>{r.posts.caption}</p>
+                    <img src={r.posts.image_url} alt="Publicación reportada" />
+                    <div className="action-row">
+                      <button
+                        className="secondary"
+                        disabled={busy}
+                        onClick={() => identify(r.post_id)}
+                      >
+                        Consultar autor
+                      </button>
+                      <button
+                        className="secondary"
+                        disabled={busy}
+                        onClick={() => action("resolve_report", r.id)}
+                      >
+                        Resolver
+                      </button>
+                      <DeletePostButton
+                        busy={busy}
+                        remove={() => action("delete_post", r.post_id)}
+                      />
+                    </div>
+                  </>
+                )}
+              </section>
+            ))
+          ) : (
+            <Empty>No hay reportes pendientes.</Empty>
+          )}
+          <ErrorBox error={reports.error} />
+        </section>
+      )}
+
+      {tab === "accounts" && (
+        <section>
+          <h2>Cuentas, insignias y estudiante destacado</h2>
+          <label>
+            Buscar por username
+            <input
+              value={term}
+              onChange={(e) => setTerm(e.target.value)}
+              placeholder="nombre_del_personaje"
+            />
+          </label>
+          {people.data?.map((p) => (
+            <section key={p.id} className="staff-person">
+              <div className="staff-person-row">
+                <Person profile={p} />
                 <div className="action-row">
                   <button
                     className="secondary"
                     disabled={busy}
-                    onClick={() => identify(r.post_id)}
+                    onClick={() => action("verify", p.id, !p.is_verified)}
                   >
-                    Consultar autor
+                    {p.is_verified ? "Quitar verificación" : "Verificar"}
                   </button>
+                  {p.role === "student" && (
+                    <button
+                      className="secondary"
+                      disabled={busy}
+                      onClick={() => action("feature", p.id, !p.is_featured)}
+                    >
+                      {p.is_featured ? "Quitar destacado" : "Destacar"}
+                    </button>
+                  )}
+                  {p.role === "student" && (
+                    <button
+                      className="secondary"
+                      disabled={busy}
+                      onClick={() => toggleNewsEditor(p.id, !p.is_news_editor)}
+                    >
+                      <Newspaper size={14} />{" "}
+                      {p.is_news_editor ? "Quitar editor" : "Editor News"}
+                    </button>
+                  )}
                   <button
                     className="secondary"
                     disabled={busy}
-                    onClick={() => action("resolve_report", r.id)}
+                    onClick={() =>
+                      setBadgeTarget(badgeTarget === p.id ? null : p.id)
+                    }
                   >
-                    Resolver
+                    <Award size={14} />{" "}
+                    {badgeTarget === p.id ? "Cerrar" : "Insignia"}
                   </button>
-                  <DeletePostButton
-                    busy={busy}
-                    remove={() => action("delete_post", r.post_id)}
-                  />
+                  {p.role !== "staff" && (
+                    <button
+                      className="danger"
+                      disabled={busy}
+                      onClick={() =>
+                        setSanctionTarget(sanctionTarget === p.id ? null : p.id)
+                      }
+                    >
+                      <Gavel size={15} />{" "}
+                      {sanctionTarget === p.id ? "Cancelar" : "Sancionar"}
+                    </button>
+                  )}
                 </div>
-              </>
-            )}
-          </section>
-        ))
-      ) : (
-        <Empty>No hay reportes pendientes.</Empty>
-      )}
-      <ErrorBox error={reports.error} />
-      <h2>Cuentas, sanciones y estudiante destacado</h2>
-      <label>
-        Buscar por username
-        <input
-          value={term}
-          onChange={(e) => setTerm(e.target.value)}
-          placeholder="nombre_del_personaje"
-        />
-      </label>
-      {people.data?.map((p) => (
-        <section key={p.id} className="staff-person">
-          <div className="staff-person-row">
-            <Person profile={p} />
-            <div className="action-row">
+              </div>
+              {badgeTarget === p.id && (
+                <form
+                  className="report-form"
+                  onSubmit={(e) => grantBadge(p.id, e)}
+                >
+                  <div className="form-row">
+                    <label>
+                      Insignia IC
+                      <select name="preset" defaultValue={badgePresets[0].code}>
+                        {badgePresets.map((b) => (
+                          <option key={b.code} value={b.code}>
+                            {b.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      Nota (opcional)
+                      <input
+                        name="note"
+                        maxLength={160}
+                        placeholder="Motivo del reconocimiento IC"
+                      />
+                    </label>
+                  </div>
+                  <button disabled={busy}>Otorgar insignia</button>
+                </form>
+              )}
+              {sanctionTarget === p.id && (
+                <form
+                  className="report-form"
+                  onSubmit={(e) => applySanction(p.id, e)}
+                >
+                  <div className="form-row">
+                    <label>
+                      Tipo de sanción
+                      <select name="kind" defaultValue="warning">
+                        <option value="warning">Advertencia</option>
+                        <option value="mute">
+                          Silencio (no puede interactuar)
+                        </option>
+                        <option value="suspend">
+                          Suspensión (bloquea acceso)
+                        </option>
+                      </select>
+                    </label>
+                    <label>
+                      Duración en horas (opcional)
+                      <input
+                        name="hours"
+                        type="number"
+                        min={1}
+                        max={8760}
+                        placeholder="Vacío = indefinida"
+                      />
+                    </label>
+                  </div>
+                  <label>
+                    Motivo (visible para el usuario)
+                    <textarea
+                      name="reason"
+                      required
+                      minLength={5}
+                      maxLength={500}
+                      placeholder="Describe el motivo de la sanción según las normas IC/OOC…"
+                    />
+                  </label>
+                  <button className="danger" disabled={busy}>
+                    Aplicar sanción
+                  </button>
+                </form>
+              )}
+            </section>
+          ))}
+          <ErrorBox error={people.error} />
+
+          <div className="staff-person-row" style={{ marginTop: 24 }}>
+            <h2>Registro de sanciones</h2>
+            <div className="hashtag-chips">
               <button
-                className="secondary"
-                disabled={busy}
-                onClick={() => action("verify", p.id, !p.is_verified)}
+                type="button"
+                className={"chip " + (sanctionView === "active" ? "active" : "")}
+                onClick={() => setSanctionView("active")}
               >
-                {p.is_verified ? "Quitar verificación" : "Verificar"}
+                Activas ({activeSanctions.length})
               </button>
-              {p.role === "student" && (
-                <button
-                  className="secondary"
-                  disabled={busy}
-                  onClick={() => action("feature", p.id, !p.is_featured)}
-                >
-                  {p.is_featured ? "Quitar destacado" : "Destacar"}
-                </button>
-              )}
-              {p.role === "student" && (
-                <button
-                  className="secondary"
-                  disabled={busy}
-                  onClick={() => toggleNewsEditor(p.id, !p.is_news_editor)}
-                >
-                  <Newspaper size={14} />{" "}
-                  {p.is_news_editor ? "Quitar editor" : "Editor News"}
-                </button>
-              )}
               <button
-                className="secondary"
-                disabled={busy}
-                onClick={() =>
-                  setBadgeTarget(badgeTarget === p.id ? null : p.id)
+                type="button"
+                className={
+                  "chip " + (sanctionView === "history" ? "active" : "")
                 }
+                onClick={() => setSanctionView("history")}
               >
-                <Award size={14} />{" "}
-                {badgeTarget === p.id ? "Cerrar" : "Insignia"}
+                Historial revocadas/expiradas ({historySanctions.length})
               </button>
-              {p.role !== "staff" && (
-                <button
-                  className="danger"
-                  disabled={busy}
-                  onClick={() =>
-                    setSanctionTarget(sanctionTarget === p.id ? null : p.id)
-                  }
-                >
-                  <Gavel size={15} />{" "}
-                  {sanctionTarget === p.id ? "Cancelar" : "Sancionar"}
-                </button>
-              )}
             </div>
           </div>
-          {badgeTarget === p.id && (
-            <form
-              className="report-form"
-              onSubmit={(e) => grantBadge(p.id, e)}
-            >
-              <div className="form-row">
-                <label>
-                  Insignia IC
-                  <select name="preset" defaultValue={badgePresets[0].code}>
-                    {badgePresets.map((b) => (
-                      <option key={b.code} value={b.code}>
-                        {b.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  Nota (opcional)
-                  <input
-                    name="note"
-                    maxLength={160}
-                    placeholder="Motivo del reconocimiento IC"
-                  />
-                </label>
-              </div>
-              <button disabled={busy}>Otorgar insignia</button>
-            </form>
+          {sanctions.loading ? (
+            <Loading />
+          ) : shownSanctions.length ? (
+            shownSanctions.map((s) => (
+              <section className="report-card" key={s.id}>
+                <div className="staff-person-row">
+                  <div>
+                    <span className="pill">{sanctionLabels[s.kind]}</span>{" "}
+                    {s.revoked_at && (
+                      <span className="pill blue">Revocada</span>
+                    )}{" "}
+                    <strong>@{s.target?.username || s.profile_id}</strong>
+                    {s.target?.full_name ? " · " + s.target.full_name : ""}
+                  </div>
+                  {sanctionView === "active" && (
+                    <button
+                      className="secondary"
+                      disabled={busy}
+                      onClick={() => revokeSanction(s.id)}
+                    >
+                      Revocar
+                    </button>
+                  )}
+                </div>
+                <p>{s.reason}</p>
+                <small>
+                  Aplicada: {new Date(s.created_at).toLocaleString("es")} ·{" "}
+                  {s.revoked_at
+                    ? "Revocada: " + new Date(s.revoked_at).toLocaleString("es")
+                    : s.expires_at
+                      ? "Expira: " + new Date(s.expires_at).toLocaleString("es")
+                      : "Indefinida"}
+                </small>
+              </section>
+            ))
+          ) : (
+            <Empty>
+              {sanctionView === "active"
+                ? "No hay sanciones activas."
+                : "Todavía no hay sanciones revocadas o expiradas."}
+            </Empty>
           )}
-          {sanctionTarget === p.id && (
-            <form
-              className="report-form"
-              onSubmit={(e) => applySanction(p.id, e)}
-            >
-              <div className="form-row">
-                <label>
-                  Tipo de sanción
-                  <select name="kind" defaultValue="warning">
-                    <option value="warning">Advertencia</option>
-                    <option value="mute">Silencio (no puede interactuar)</option>
-                    <option value="suspend">Suspensión (bloquea acceso)</option>
-                  </select>
-                </label>
-                <label>
-                  Duración en horas (opcional)
-                  <input
-                    name="hours"
-                    type="number"
-                    min={1}
-                    max={8760}
-                    placeholder="Vacío = indefinida"
-                  />
-                </label>
-              </div>
-              <label>
-                Motivo (visible para el usuario)
-                <textarea
-                  name="reason"
-                  required
-                  minLength={5}
-                  maxLength={500}
-                  placeholder="Describe el motivo de la sanción según las normas IC/OOC…"
-                />
-              </label>
-              <button className="danger" disabled={busy}>
-                Aplicar sanción
-              </button>
-            </form>
-          )}
+          <ErrorBox error={sanctions.error} />
         </section>
-      ))}
-      <ErrorBox error={people.error} />
-      <h2>Sanciones activas</h2>
-      {sanctions.loading ? (
-        <Loading />
-      ) : activeSanctions.length ? (
-        activeSanctions.map((s) => (
-          <section className="report-card" key={s.id}>
-            <div className="staff-person-row">
-              <div>
-                <span className="pill">{sanctionLabels[s.kind]}</span>{" "}
-                <strong>@{s.target?.username || s.profile_id}</strong>
-                {s.target?.full_name ? " · " + s.target.full_name : ""}
-              </div>
-              <button
-                className="secondary"
-                disabled={busy}
-                onClick={() => revokeSanction(s.id)}
-              >
-                Revocar
-              </button>
-            </div>
-            <p>{s.reason}</p>
-            <small>
-              Aplicada: {new Date(s.created_at).toLocaleString("es")} ·{" "}
-              {s.expires_at
-                ? "Expira: " + new Date(s.expires_at).toLocaleString("es")
-                : "Indefinida"}
-            </small>
-          </section>
-        ))
-      ) : (
-        <Empty>No hay sanciones activas.</Empty>
       )}
-      <ErrorBox error={sanctions.error} />
-      <h2>Últimas acciones</h2>
-      {logs.data?.map((l) => (
-        <p className="log-row" key={l.id}>
-          {l.action} · {l.target_id}
-          <small>{new Date(l.created_at).toLocaleString("es")}</small>
-        </p>
-      ))}
-      <ErrorBox error={logs.error} />
+
+      {tab === "incidents" && <IncidentsPanel />}
+
+      {tab === "audit" && (
+        <section>
+          <h2>Auditoría de moderación</h2>
+          <label>
+            Filtrar por acción
+            <input
+              value={logFilter}
+              onChange={(e) => setLogFilter(e.target.value)}
+              placeholder="Ej: sanction, delete, verify, feature, group…"
+              maxLength={40}
+            />
+          </label>
+          {logs.loading ? (
+            <Loading />
+          ) : filteredLogs.length ? (
+            filteredLogs.map((l) => (
+              <p className="log-row" key={l.id}>
+                <strong>{l.action}</strong> · {l.target_id}
+                <small>{new Date(l.created_at).toLocaleString("es")}</small>
+              </p>
+            ))
+          ) : (
+            <Empty>No hay registros de auditoría que coincidan.</Empty>
+          )}
+          <ErrorBox error={logs.error} />
+        </section>
+      )}
     </main>
   );
 }

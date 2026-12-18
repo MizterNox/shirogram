@@ -15,9 +15,9 @@ Documento maestro de fases acordadas con el cliente y seguimiento de validacione
 | **Fase 4 — Expansión Especial de la Academia** | ✅ Completada y validada en producción *(Resend opcional diferido)* | **100%** (3/3) |
 | **Fase 5 — Pulido UX/UI de la experiencia social base** | ✅ Completada y validada en producción | **100%** (5/5) |
 | **Fase 6 — Tiempo Real: Stories, Direct y Notificaciones** | ✅ Completada y validada en producción | **100%** (4/4) |
-| **Fase 7 — Vida Escolar Interactiva: Clubes, Eventos y News 2.0** | 🚀 Desplegada en producción *(pendiente validación del usuario)* | **100%** (4/4) |
-| **Fase 8 — Centro Staff Pro, PWA Móvil y Cierre de Producción** | ⏳ Planificada | **0%** (0/3) |
-| **Avance global del proyecto** | 🚧 En evolución (Fases 1–7 completadas) | **92%** (33/36) |
+| **Fase 7 — Vida Escolar Interactiva: Clubes, Eventos y News 2.0** | ✅ Completada y validada en producción | **100%** (4/4) |
+| **Fase 8 — Centro Staff Pro, PWA Móvil y Cierre de Producción** | 🚀 Desplegada en producción *(cierre global)* | **100%** (3/3) |
+| **Avance global del proyecto** | ✅ 8 fases completadas | **100%** (36/36) |
 
 ---
 
@@ -129,18 +129,29 @@ Documento maestro de fases acordadas con el cliente y seguimiento de validacione
 ---
 
 ## Fase 7 — Vida Escolar Interactiva: Clubes, Eventos IC y Shirogane News 2.0 (100%)
-**Estado:** 🚀 Migración aplicada en Supabase hospedado y desplegada en `https://shirogram.pages.dev` *(pendiente validación final del usuario)*
+**Estado:** ✅ Completada, desplegada y validada en producción (`https://shirogram.pages.dev`)
 
 - [x] **Directorio de Clubes y Pandillas:** fichas oficiales con descripción IC, listado automático de miembros y filtro de publicaciones del club.
 - [x] **Calendario y Tablón de Eventos IC:** eventos de la academia con fecha, lugar, tarjeta de próximo evento en Inicio y confirmación *Asistiré (IC)*.
 - [x] **Shirogane News 2.0:** comentarios IC y reacciones en artículos, buscador, enlace directo `/news/:id` y archivo de ediciones.
 - [x] **Anuario mejorado:** lightbox fotográfico en galerías/concursos e histórico de concursos finalizados y ganadores por ciclo.
 
+### Alcance realizado (entregable al cliente — validado el 17 de diciembre de 2026)
+- **Directorio de Clubes y Pandillas (`/clubs`):** fichas oficiales gestionadas por staff/cuentas oficiales, agrupaciones descubiertas automáticamente desde los perfiles, listado en vivo de integrantes, botón rápido *Unirme en mi perfil* y acceso directo a las publicaciones del club.
+- **Calendario y Tablón de Eventos IC (`/events`):** convocatoria de festivales, torneos y reuniones del campus, tarjeta de **Próximo Evento IC** con cuenta regresiva en el lateral del Inicio y confirmación **«Asistiré (IC)»** con lista de asistentes.
+- **Shirogane News 2.0 (`/news` y `/news/:id`):** buscador de titulares, sección de archivo, enlace directo compartible por artículo, reacciones SVG (*Me encanta*, *Destacado*, *Tendencia*) y comentarios IC con autocompletado.
+- **Anuario mejorado:** visor Lightbox en todas las fotos de galerías y concursos más filtro de concursos abiertos e históricos con ganadores.
+
 ---
 
-## Fase 8 — Centro Staff Pro, PWA Móvil y Cierre de Producción (0%)
-**Estado:** ⏳ Planificada
+## Fase 8 — Centro Staff Pro, PWA Móvil y Cierre de Producción (100%)
+**Estado:** 🚀 Completada y desplegada en `https://shirogram.pages.dev` *(pendiente validación final del usuario)*
 
-- [ ] **Panel Staff por pestañas y métricas:** secciones organizadas (*Reportes*, *Cuentas y Sanciones*, *Incidencias*, *Auditoría*), tarjeta de métricas clave e historial de sanciones revocadas.
-- [ ] **App instalable (PWA):** `manifest.webmanifest`, icono `ShiroMark` y metadatos móviles para instalación en Android/iOS.
-- [ ] **Cierre de producción opcional:** activación de correo Resend con secretos reales y preparación para dominio propio de medios.
+- [x] **Panel Staff por pestañas y métricas:** secciones organizadas (*Reportes*, *Cuentas y Sanciones*, *Incidencias*, *Auditoría*), tarjeta de métricas clave e historial de sanciones revocadas.
+- [x] **App instalable (PWA):** `manifest.webmanifest`, icono `ShiroMark`, service worker ligero y metadatos móviles para instalación en Android/iOS.
+- [x] **Cierre de producción opcional:** guía operativa lista en `docs/PRODUCTION-CLOSURE.md` para activar Resend con secretos reales y vincular dominio propio de medios en R2.
+
+### Alcance realizado (listo para entrega final al cliente)
+- **Centro Staff Pro:** tablero con 4 métricas en vivo (*Personajes activos*, *Publicaciones de los últimos 7 días*, *Reportes pendientes* e *Incidencias abiertas*), organización en 4 pestañas (*Reportes*, *Cuentas y Sanciones*, *Incidencias*, *Auditoría*), vista separada de sanciones activas vs. historial de revocadas/expiradas y buscador de auditoría.
+- **Aplicación instalable (PWA):** manifiesto web (`manifest.webmanifest`), icono SVG oficial `ShiroMark`, metadatos móviles Android/iOS y service worker seguro sin caché de APIs autenticadas para instalar SHIROGRAM en la pantalla de inicio.
+- **Guía de cierre de producción:** checklist operativo en `docs/PRODUCTION-CLOSURE.md` para activar correos con Resend y dominio propio en Cloudflare R2 cuando se decida la apertura pública.

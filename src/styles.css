@@ -3765,3 +3765,45 @@ form > button {
   border-color: var(--border);
   color: var(--text);
 }
+
+/* Fase 8: Centro Staff Pro (métricas y pestañas) */
+.staff-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 18px 0 22px;
+}
+
+.metric-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  box-shadow: var(--shadow-sm);
+}
+
+.metric-card small {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.metric-card strong {
+  font-size: 1.7rem;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  color: var(--blue-deep);
+}
+
+.staff-tabs {
+  margin-bottom: 22px;
+  flex-wrap: wrap;
+}
+
+:root[data-theme="night"] .metric-card {
+  background: var(--surface);
+  border-color: var(--border);
+}

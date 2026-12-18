@@ -1,0 +1,20 @@
+{
+  "name": "SHIROGRAM · Shirogane Academy",
+  "short_name": "SHIROGRAM",
+  "description": "Red social IC de Shirogane Academy: recuerdos, historias 24 h, mensajes privados, Shirogane News, clubes, eventos y anuario.",
+  "lang": "es",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F8FAFC",
+  "theme_color": "#1E3A8A",
+  "icons": [
+    {
+      "src": "/shiro-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
