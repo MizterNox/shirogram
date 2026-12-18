@@ -17,9 +17,9 @@ Documento maestro de fases acordadas con el cliente y seguimiento de validacione
 | **Fase 6 — Tiempo Real: Stories, Direct y Notificaciones** | ✅ Completada y validada en producción | **100%** (4/4) |
 | **Fase 7 — Vida Escolar Interactiva: Clubes, Eventos y News 2.0** | ✅ Completada y validada en producción | **100%** (4/4) |
 | **Fase 8 — Centro Staff Pro, PWA Móvil y Cierre de Producción** | ✅ Completada y validada en producción | **100%** (3/3) |
-| **Fase 9 — Pulido Visual Móvil/Noche + Instagram Core** | 🚀 Desplegada en producción *(pendiente validación del usuario)* | **100%** (4/4) |
-| **Fase 10 — Experiencia Roleplay Avanzada (Notes, Highlights y Vínculos IC)** | ⏳ Planificada | **0%** (0/4) |
-| **Avance global del proyecto** | 🚧 En evolución (Fases 1–9 completadas) | **91%** (40/44) |
+| **Fase 9 — Pulido Visual Móvil/Noche + Instagram Core** | ✅ Completada y validada en producción | **100%** (4/4) |
+| **Fase 10 — Experiencia Roleplay Avanzada (Notes, Highlights y Vínculos IC)** | 🚀 Desplegada en producción *(cierre global)* | **100%** (4/4) |
+| **Avance global del proyecto** | ✅ 10 fases completadas | **100%** (44/44) |
 
 ---
 
@@ -161,19 +161,31 @@ Documento maestro de fases acordadas con el cliente y seguimiento de validacione
 ---
 
 ## Fase 9 — Pulido Visual Móvil/Noche + Instagram Core (100%)
-**Estado:** 🚀 Migración aplicada en Supabase hospedado y desplegada en `https://shirogram.pages.dev` *(pendiente validación final del usuario)*
+**Estado:** ✅ Completada, desplegada y validada en producción (`https://shirogram.pages.dev`)
 
 - [x] **Correcciones UI/UX móvil y Modo Noche:** cabecera móvil limpia con menú cajón (*Drawer*), contraste corregido en encuestas de Stories en Modo Noche, estadísticas alineadas en móvil, Modo Noche en subida/bienvenida y overlay de contadores en la cuadrícula del perfil.
 - [x] **Carruseles multi-foto y filtros ligeros:** hasta 6 fotografías por publicación con deslizador/indicadores y 5 filtros visuales previos antes de subir a R2.
 - [x] **Comentarios en hilo y Me gusta en comentarios:** respuestas anidadas (`parent_id`) y likes en comentarios (`public.comment_likes`) con RLS.
 - [x] **Publicaciones fijadas (hasta 3) y pestaña «Etiquetados»:** fijar recuerdos arriba del perfil (`toggle_pin_post`) y ver recuerdos donde te mencionaron (excluyendo confesiones anónimas).
 
+### Alcance realizado (entregable al cliente — validado el 17 de diciembre de 2026)
+- **Experiencia móvil y Modo Noche refinados:** cabecera móvil limpia con menú cajón deslizable (*Drawer*), contraste corregido en encuestas de Stories en Modo Noche, estadísticas del perfil alineadas en móvil, tema oscuro completo en subida y bienvenida, y overlay estilo Instagram con contadores sobre la cuadrícula del perfil.
+- **Álbumes multi-foto y filtros visuales:** publicación de carruseles de hasta 6 fotografías con 5 filtros previos (*Original, Shirogane, Lavanda, Atardecer, Clásico B&N*) procesados en cliente antes de R2 y visor interactivo con flechas y puntos.
+- **Conversación en hilo:** respuestas anidadas a comentarios y botón *Me gusta* con contador en cada comentario.
+- **Perfil personalizable:** fijar hasta 3 publicaciones destacadas arriba de tu cuadrícula y pestaña **Etiquetados** respetando siempre el anonimato de las confesiones.
+
 ---
 
-## Fase 10 — Experiencia Roleplay Avanzada (Notes, Highlights y Vínculos IC) (0%)
-**Estado:** ⏳ Planificada
+## Fase 10 — Experiencia Roleplay Avanzada (Notes, Highlights y Vínculos IC) (100%)
+**Estado:** 🚀 Migración aplicada en Supabase hospedado y desplegada en `https://shirogram.pages.dev` *(cierre global al 100%)*
 
-- [ ] **ShiroNotes (24 h) + Ubicación/Estado IC en el campus:** notas breves encima de Direct y estado actual editable del personaje.
-- [ ] **Historias Destacadas (Highlights) y Amigos Cercanos:** colecciones permanentes de historias en el perfil y círculo privado para Stories.
-- [ ] **Portada/Banner del perfil y Vínculos IC mutuos:** banner personalizable en perfil y relaciones roleadas (*Mejor amigo/a, Rival, Pareja, Compañero*) con confirmación mutua.
-- [ ] **Insights privados del personaje:** resumen de alcance e interacciones visible solo para el dueño del perfil.
+- [x] **ShiroNotes (24 h) + Ubicación/Estado IC en el campus:** notas breves encima de Direct y estado actual editable del personaje.
+- [x] **Historias Destacadas (Highlights) y Amigos Cercanos:** colecciones permanentes de historias en el perfil y círculo privado para Stories.
+- [x] **Portada/Banner del perfil y Vínculos IC mutuos:** banner personalizable en perfil y relaciones roleadas (*Mejor amigo/a, Rival, Pareja, Compañero*) con confirmación mutua.
+- [x] **Insights privados del personaje:** resumen de alcance e interacciones visible solo para el dueño del perfil.
+
+### Alcance realizado (listo para entrega final al cliente)
+- **ShiroNotes 24 h y Estado en el campus:** burbujas rápidas de 60 caracteres con ambiente IC encima de Direct (un toque abre conversación con ese personaje) y ubicación/estado editable (*En clase, En la azotea, En la biblioteca, Entrenamiento de club…*) visible en el perfil y el panel lateral.
+- **Amigos Cercanos e Historias Destacadas:** círculo privado gestionable por el dueño para publicar Stories exclusivas (con anillo verde/celeste) y opción de guardar historias públicas en colecciones permanentes (**Highlights**) visibles bajo la biografía del perfil, protegiendo sus imágenes de la expiración de 24 h en R2.
+- **Portada personalizable y Vínculos IC mutuos:** banner panorámico seguro vía R2 en cada perfil y sistema de relaciones roleadas (*Mejor amigo/a, Rival IC, Pareja IC, Compañero de club, Hermano/a IC*) con solicitud y confirmación mutua entre ambos personajes.
+- **Insights privados del personaje:** pestaña exclusiva del dueño en su perfil con métricas agregadas (*Publicaciones, Me gusta, Comentarios, Veces guardado, Vistas en Stories*) y tarjeta de su recuerdo más destacado.

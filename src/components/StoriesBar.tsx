@@ -13,16 +13,23 @@ import {
   Pause,
   Play,
   Send,
+  Star,
+  Sparkles,
+  Search,
+  UserCheck,
+  UserPlus,
 } from "lucide-react";
 import { db, result, uploadImage } from "../lib/supabase";
 import {
+  highlightIcons,
   storyTimeLeft,
   timeAgo,
   validateImage,
+  type HighlightIcon,
   type Profile,
   type Story,
 } from "../lib/domain";
-import { Avatar, ErrorBox, Name, Toast, useLoad } from "./ui";
+import { Avatar, Empty, ErrorBox, Loading, Name, Toast, useLoad } from "./ui";
 
 const STORY_DURATION_MS = 6000;
 
@@ -35,6 +42,7 @@ const bgOptions: Array<{ id: Story["bg_style"]; label: string }> = [
 
 export default function StoriesBar({ me }: { me: Profile }) {
   const [composerOpen, setComposerOpen] = useState(false);
+  const [closeFriendsOpen, setCloseFriendsOpen] = useState(false);
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   const [seenIds, setSeenIds] = useState<Set<string>>(() => new Set());
 
@@ -92,11 +100,13 @@ export default function StoriesBar({ me }: { me: Profile }) {
     firstIndex: number;
     count: number;
     hasUnseen: boolean;
+    hasCloseFriends: boolean;
   }> = [];
   const seen = new Map<string, number>();
   list.forEach((s, idx) => {
     if (!s.profiles) return;
     const isUnseen = s.profile_id !== me.id && !seenIds.has(s.id);
+    const isCf = s.audience === "close_friends";
     const pos = seen.get(s.profile_id);
     if (pos === undefined) {
       seen.set(s.profile_id, grouped.length);
@@ -105,10 +115,12 @@ export default function StoriesBar({ me }: { me: Profile }) {
         firstIndex: idx,
         count: 1,
         hasUnseen: isUnseen,
+        hasCloseFriends: isCf,
       });
     } else {
       grouped[pos].count++;
       if (isUnseen) grouped[pos].hasUnseen = true;
+      if (isCf) grouped[pos].hasCloseFriends = true;
     }
   });
 
@@ -146,10 +158,23 @@ export default function StoriesBar({ me }: { me: Profile }) {
             aria-label={
               "Ver historias de " +
               g.profile.full_name +
-              (g.hasUnseen ? " (sin ver)" : " (vistas)")
+              (g.hasCloseFriends
+                ? " (Amigos Cercanos)"
+                : g.hasUnseen
+                  ? " (sin ver)"
+                  : " (vistas)")
             }
           >
-            <span className={"story-ring " + (g.hasUnseen ? "" : "seen")}>
+            <span
+              className={
+                "story-ring " +
+                (g.hasCloseFriends
+                  ? "close-friends"
+                  : g.hasUnseen
+                    ? ""
+                    : "seen")
+              }
+            >
               <Avatar profile={g.profile} size={54} />
             </span>
             <span>@{g.profile.username}</span>
@@ -165,10 +190,17 @@ export default function StoriesBar({ me }: { me: Profile }) {
       {composerOpen && (
         <StoryComposer
           close={() => setComposerOpen(false)}
+          openCloseFriends={() => setCloseFriendsOpen(true)}
           created={() => {
             setComposerOpen(false);
             stories.reload();
           }}
+        />
+      )}
+      {closeFriendsOpen && (
+        <CloseFriendsModal
+          me={me}
+          close={() => setCloseFriendsOpen(false)}
         />
       )}
       {viewerIndex !== null && list[viewerIndex] && (
@@ -189,15 +221,203 @@ export default function StoriesBar({ me }: { me: Profile }) {
   );
 }
 
+function CloseFriendsModal({
+  me,
+  close,
+}: {
+  me: Profile;
+  close: () => void;
+}) {
+  const [term, setTerm] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>();
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [close]);
+
+  const friends = useLoad(async () => {
+    const rows = (await result(
+      db()
+        .from("close_friends")
+        .select("friend_id,profiles!close_friends_friend_id_fkey(*)")
+        .eq("owner_id", me.id)
+        .limit(100),
+    )) as unknown as Array<{ friend_id: string; profiles: Profile | null }>;
+    return rows
+      .map((r) => r.profiles)
+      .filter((p): p is Profile => Boolean(p));
+  }, [me.id]);
+
+  const searchResults = useLoad(async () => {
+    const safe = term.trim().replace(/[^\p{L}\p{N}_ ]/gu, "");
+    if (!safe) return [];
+    return (await result(
+      db()
+        .from("profiles")
+        .select("*")
+        .neq("id", me.id)
+        .or("username.ilike.%" + safe + "%,full_name.ilike.%" + safe + "%")
+        .limit(12),
+    )) as Profile[];
+  }, [term, me.id]);
+
+  const friendIds = new Set((friends.data || []).map((f) => f.id));
+
+  async function toggleFriend(targetId: string) {
+    setBusy(true);
+    setError(undefined);
+    try {
+      if (friendIds.has(targetId)) {
+        await result(
+          db()
+            .from("close_friends")
+            .delete()
+            .eq("owner_id", me.id)
+            .eq("friend_id", targetId),
+        );
+      } else {
+        await result(
+          db()
+            .from("close_friends")
+            .insert({ owner_id: me.id, friend_id: targetId }),
+        );
+      }
+      friends.reload();
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div
+      className="story-modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Gestionar Amigos Cercanos"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) close();
+      }}
+    >
+      <div className="follow-modal">
+        <div className="staff-person-row">
+          <h2 className="inline-mark">
+            <Star size={18} /> Amigos Cercanos
+          </h2>
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="Cerrar"
+            onClick={close}
+          >
+            <X size={20} />
+          </button>
+        </div>
+        <small className="hint">
+          Solo tú ves esta lista. Las historias marcadas como «Amigos Cercanos»
+          únicamente serán visibles para estos personajes.
+        </small>
+        <label className="search" style={{ marginBottom: 0 }}>
+          <Search size={17} />
+          <input
+            value={term}
+            onChange={(e) => setTerm(e.target.value)}
+            placeholder="Buscar @personaje para añadir…"
+            maxLength={60}
+          />
+        </label>
+        <ErrorBox error={error || friends.error || searchResults.error} />
+        {term.trim() && (
+          <div className="follow-modal-list">
+            {searchResults.loading ? (
+              <Loading />
+            ) : searchResults.data?.length ? (
+              searchResults.data.map((p) => {
+                const added = friendIds.has(p.id);
+                return (
+                  <div key={p.id} className="staff-person-row">
+                    <div className="person">
+                      <Avatar profile={p} size={34} />
+                      <span>
+                        <strong>{p.full_name}</strong>
+                        <small>@{p.username}</small>
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className={added ? "secondary" : ""}
+                      disabled={busy}
+                      onClick={() => void toggleFriend(p.id)}
+                    >
+                      {added ? (
+                        <>
+                          <UserCheck size={14} /> Quitar
+                        </>
+                      ) : (
+                        <>
+                          <UserPlus size={14} /> Añadir
+                        </>
+                      )}
+                    </button>
+                  </div>
+                );
+              })
+            ) : (
+              <small className="hint">Sin resultados.</small>
+            )}
+          </div>
+        )}
+        <div className="follow-modal-list">
+          <strong>Tu círculo ({friends.data?.length ?? 0})</strong>
+          {friends.loading ? (
+            <Loading />
+          ) : friends.data?.length ? (
+            friends.data.map((p) => (
+              <div key={p.id} className="staff-person-row">
+                <div className="person">
+                  <Avatar profile={p} size={34} />
+                  <span>
+                    <strong>{p.full_name}</strong>
+                    <small>@{p.username}</small>
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={busy}
+                  onClick={() => void toggleFriend(p.id)}
+                >
+                  Quitar
+                </button>
+              </div>
+            ))
+          ) : (
+            <Empty>Aún no añadiste personajes a Amigos Cercanos.</Empty>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function StoryComposer({
   close,
+  openCloseFriends,
   created,
 }: {
   close: () => void;
+  openCloseFriends: () => void;
   created: () => void;
 }) {
   const [kind, setKind] = useState<Story["kind"]>("photo");
   const [bg, setBg] = useState<Story["bg_style"]>("sky");
+  const [audience, setAudience] = useState<"all" | "close_friends">("all");
   const [file, setFile] = useState<File>();
   const [preview, setPreview] = useState("");
   const [options, setOptions] = useState(["", ""]);
@@ -246,6 +466,7 @@ function StoryComposer({
           p_bg: bg,
           p_question: kind === "poll" ? question : null,
           p_options: cleanOpts,
+          p_audience: audience,
         }),
       );
       created();
@@ -305,6 +526,35 @@ function StoryComposer({
             <BarChart3 size={15} /> Encuesta
           </button>
         </div>
+
+        <div className="staff-person-row" style={{ marginTop: 12 }}>
+          <div className="hashtag-chips" role="radiogroup" aria-label="Audiencia">
+            <button
+              type="button"
+              className={"chip " + (audience === "all" ? "active" : "")}
+              onClick={() => setAudience("all")}
+            >
+              Toda la academia
+            </button>
+            <button
+              type="button"
+              className={
+                "chip " + (audience === "close_friends" ? "active" : "")
+              }
+              onClick={() => setAudience("close_friends")}
+            >
+              <Star size={12} /> Amigos Cercanos
+            </button>
+          </div>
+          <button
+            type="button"
+            className="text-button"
+            onClick={openCloseFriends}
+          >
+            Editar lista
+          </button>
+        </div>
+
         <form onSubmit={submit}>
           {kind === "photo" && (
             <label className="upload-zone story-upload">
@@ -441,12 +691,15 @@ function StoryViewer({
   const [paused, setPaused] = useState(false);
   const [holding, setHolding] = useState(false);
   const [typingReply, setTypingReply] = useState(false);
+  const [hlOpen, setHlOpen] = useState(false);
+  const [hlTitle, setHlTitle] = useState("");
+  const [hlIcon, setHlIcon] = useState<HighlightIcon>("sparkles");
   const [replyText, setReplyText] = useState("");
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<unknown>();
   const [toast, setToast] = useState("");
 
-  const isPaused = paused || holding || typingReply || busy;
+  const isPaused = paused || holding || typingReply || hlOpen || busy;
 
   const poll = useLoad(async () => {
     if (story.kind !== "poll") return null;
@@ -478,6 +731,7 @@ function StoryViewer({
   useEffect(() => {
     setProgress(0);
     setReplyText("");
+    setHlOpen(false);
     onViewed(story.id);
     void db()
       .from("story_views")
@@ -491,7 +745,9 @@ function StoryViewer({
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       const inField =
-        target?.tagName === "INPUT" || target?.tagName === "TEXTAREA";
+        target?.tagName === "INPUT" ||
+        target?.tagName === "TEXTAREA" ||
+        target?.tagName === "SELECT";
       if (e.key === "Escape") {
         close();
       } else if (!inField && e.key === "ArrowLeft" && index > 0) {
@@ -539,6 +795,31 @@ function StoryViewer({
         }),
       );
       poll.reload();
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveHighlight(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const title = hlTitle.trim();
+    if (!title) return;
+    setBusy(true);
+    setError(undefined);
+    try {
+      await result(
+        db().rpc("save_story_to_highlight", {
+          p_story: story.id,
+          p_title: title,
+          p_icon: hlIcon,
+        }),
+      );
+      setHlOpen(false);
+      setHlTitle("");
+      setToast(`Guardada en destacada "${title}" de tu perfil.`);
+      setTimeout(() => setToast(""), 2600);
     } catch (e) {
       setError(e);
     } finally {
@@ -628,6 +909,7 @@ function StoryViewer({
                 <Name profile={story.profiles} />
                 <small>
                   {timeAgo(story.created_at)} · {storyTimeLeft(story.expires_at)}
+                  {story.audience === "close_friends" && " · Amigos Cercanos"}
                   {isPaused && " · Pausado"}
                 </small>
               </span>
@@ -642,6 +924,18 @@ function StoryViewer({
             >
               {paused ? <Play size={17} /> : <Pause size={17} />}
             </button>
+            {story.profile_id === me.id &&
+              story.audience !== "close_friends" && (
+                <button
+                  type="button"
+                  className="icon-button story-ctrl"
+                  aria-label="Guardar en Destacadas"
+                  title="Guardar en Destacadas del perfil"
+                  onClick={() => setHlOpen((v) => !v)}
+                >
+                  <Sparkles size={17} />
+                </button>
+              )}
             {(story.profile_id === me.id || me.role === "staff") && (
               <button
                 type="button"
@@ -664,6 +958,39 @@ function StoryViewer({
           </div>
         </header>
 
+        {hlOpen && (
+          <form className="story-reply-form" onSubmit={saveHighlight}>
+            <input
+              value={hlTitle}
+              onChange={(e) => setHlTitle(e.target.value)}
+              placeholder="Nombre destacada (ej. Festival)"
+              maxLength={24}
+              required
+              disabled={busy}
+            />
+            <select
+              value={hlIcon}
+              onChange={(e) => setHlIcon(e.target.value as HighlightIcon)}
+              aria-label="Icono"
+              style={{ width: "auto", padding: "7px 26px 7px 10px" }}
+            >
+              {highlightIcons.map((ic) => (
+                <option key={ic} value={ic}>
+                  {ic}
+                </option>
+              ))}
+            </select>
+            <button
+              type="submit"
+              className="icon-button story-ctrl"
+              disabled={busy || !hlTitle.trim()}
+              aria-label="Guardar destacada"
+            >
+              <Sparkles size={16} />
+            </button>
+          </form>
+        )}
+
         <div
           className="story-viewer-body"
           onPointerDown={() => setHolding(true)}
@@ -671,6 +998,11 @@ function StoryViewer({
           onPointerLeave={() => setHolding(false)}
           onPointerCancel={() => setHolding(false)}
         >
+          {story.audience === "close_friends" && (
+            <span className="cf-badge">
+              <Star size={12} fill="currentColor" /> Amigos Cercanos
+            </span>
+          )}
           {story.kind === "photo" && story.image_url && (
             <img
               className="story-photo"

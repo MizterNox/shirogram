@@ -733,3 +733,24 @@ create table if not exists public.comment_likes(
 alter table public.post_media enable row level security;
 alter table private.post_extra_media enable row level security;
 alter table public.comment_likes enable row level security;
+
+
+-- Fase 10: Experiencia Roleplay Avanzada (ShiroNotes 24h, Estado en el campus, Banner, Amigos Cercanos, Highlights, Vínculos IC e Insights).
+-- Ver migración completa en supabase/migrations/20261217000500_phase10_roleplay_advanced.sql
+alter table public.profiles add column if not exists banner_url text, add column if not exists campus_status text not null default '' check (length(campus_status)<=60);
+grant update(campus_status) on public.profiles to authenticated;
+create table if not exists private.banner_media(profile_id uuid primary key references public.profiles(id) on delete cascade,media_id uuid not null unique references private.media(id));
+create table if not exists public.shiro_notes(profile_id uuid primary key references public.profiles(id) on delete cascade,content text not null check (length(trim(content)) between 1 and 60),mood text not null default 'campus' check (mood in ('campus','music','study','club','night')),created_at timestamptz not null default now(),expires_at timestamptz not null default (now()+interval '24 hours'));
+create table if not exists public.close_friends(owner_id uuid not null references public.profiles(id) on delete cascade,friend_id uuid not null references public.profiles(id) on delete cascade,created_at timestamptz not null default now(),primary key(owner_id,friend_id),check (owner_id<>friend_id));
+alter table public.stories add column if not exists audience text not null default 'all' check (audience in ('all','close_friends'));
+create table if not exists public.story_highlights(id uuid primary key default gen_random_uuid(),profile_id uuid not null references public.profiles(id) on delete cascade,title text not null check (length(trim(title)) between 1 and 24),icon text not null default 'sparkles' check (icon in ('sparkles','camera','heart','music','crown','flame')),created_at timestamptz not null default now());
+create table if not exists public.highlight_items(id uuid primary key default gen_random_uuid(),highlight_id uuid not null references public.story_highlights(id) on delete cascade,profile_id uuid not null references public.profiles(id) on delete cascade,kind text not null check (kind in ('photo','text')),image_url text,caption text not null default '' check (length(caption)<=300),bg_style text not null default 'sky' check (bg_style in ('sky','lavender','academy','midnight')),created_at timestamptz not null default now());
+create table if not exists private.highlight_media(item_id uuid primary key references public.highlight_items(id) on delete cascade,media_id uuid not null unique references private.media(id));
+create table if not exists public.character_links(id uuid primary key default gen_random_uuid(),requester_id uuid not null references public.profiles(id) on delete cascade,addressee_id uuid not null references public.profiles(id) on delete cascade,relation_type text not null check (relation_type in ('best_friend','rival','partner','clubmate','sibling')),status text not null default 'pending' check (status in ('pending','accepted')),created_at timestamptz not null default now(),check (requester_id<>addressee_id));
+alter table private.banner_media enable row level security;
+alter table public.shiro_notes enable row level security;
+alter table public.close_friends enable row level security;
+alter table public.story_highlights enable row level security;
+alter table public.highlight_items enable row level security;
+alter table private.highlight_media enable row level security;
+alter table public.character_links enable row level security;

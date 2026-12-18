@@ -33,6 +33,8 @@ export type Profile = {
   username: string;
   full_name: string;
   avatar_url: string | null;
+  banner_url?: string | null;
+  campus_status?: string;
   bio: string;
   character_age: number | null;
   grade_course: string;
@@ -97,6 +99,97 @@ export const photoFilters = [
   },
 ] as const;
 export type PhotoFilterId = (typeof photoFilters)[number]["id"];
+export const campusStatusPresets = [
+  "En clase",
+  "En la azotea",
+  "En la biblioteca",
+  "Entrenamiento de club",
+  "Patio central",
+  "Cafetería",
+  "Fuera del campus",
+] as const;
+export const noteMoods = ["campus", "music", "study", "club", "night"] as const;
+export type NoteMood = (typeof noteMoods)[number];
+export const noteMoodLabels: Record<NoteMood, string> = {
+  campus: "Campus",
+  music: "Música",
+  study: "Estudio",
+  club: "Club",
+  night: "Noche",
+};
+export type ShiroNote = {
+  profile_id: string;
+  content: string;
+  mood: NoteMood;
+  created_at: string;
+  expires_at: string;
+  profiles: Profile | null;
+};
+export const highlightIcons = [
+  "sparkles",
+  "camera",
+  "heart",
+  "music",
+  "crown",
+  "flame",
+] as const;
+export type HighlightIcon = (typeof highlightIcons)[number];
+export type StoryHighlight = {
+  id: string;
+  profile_id: string;
+  title: string;
+  icon: HighlightIcon;
+  created_at: string;
+};
+export type HighlightItem = {
+  id: string;
+  highlight_id: string;
+  profile_id: string;
+  kind: "photo" | "text";
+  image_url: string | null;
+  caption: string;
+  bg_style: "sky" | "lavender" | "academy" | "midnight";
+  created_at: string;
+};
+export const relationTypes = [
+  "best_friend",
+  "rival",
+  "partner",
+  "clubmate",
+  "sibling",
+] as const;
+export type RelationType = (typeof relationTypes)[number];
+export const relationLabels: Record<RelationType, string> = {
+  best_friend: "Mejor amigo/a",
+  rival: "Rival IC",
+  partner: "Pareja IC",
+  clubmate: "Compañero de club",
+  sibling: "Hermano/a IC",
+};
+export type CharacterLink = {
+  id: string;
+  requester_id: string;
+  addressee_id: string;
+  relation_type: RelationType;
+  status: "pending" | "accepted";
+  created_at: string;
+  requester: Profile | null;
+  addressee: Profile | null;
+};
+export type CharacterInsights = {
+  total_posts: number;
+  total_likes: number;
+  total_comments: number;
+  total_saves: number;
+  story_views: number;
+  top_post: {
+    id: string;
+    image_url: string;
+    caption: string;
+    likes_count: number;
+    comments_count: number;
+  } | null;
+};
 export type ThemeMode = "light" | "night";
 export function postSharePath(postId: string) {
   return "/p/" + encodeURIComponent(postId);
@@ -114,6 +207,7 @@ export type Story = {
   image_url: string | null;
   caption: string;
   bg_style: "sky" | "lavender" | "academy" | "midnight";
+  audience?: "all" | "close_friends";
   poll_question: string | null;
   poll_options: string[] | null;
   created_at: string;

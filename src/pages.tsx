@@ -29,6 +29,7 @@ import {
   Pin,
   Layers,
   Wand2,
+  BarChart3,
 } from "lucide-react";
 import { db, result, uploadImage } from "./lib/supabase";
 import {
@@ -39,6 +40,7 @@ import {
   sanctionLabels,
   isSanctionActive,
   badgePresets,
+  campusStatusPresets,
   formatEventCountdown,
   getPostImages,
   photoFilters,
@@ -68,6 +70,11 @@ import PostCard from "./components/PostCard";
 import IncidentsPanel from "./components/IncidentsPanel";
 import StoriesBar from "./components/StoriesBar";
 import AutocompleteField from "./components/AutocompleteField";
+import {
+  CharacterLinksSection,
+  HighlightsStrip,
+  InsightsPanel,
+} from "./components/ProfileExtras";
 import { BadgeIcon } from "./components/YearbookPage";
 const postSelect =
   "*,profiles!posts_profile_id_fkey(*),post_media(id,image_url,position)";
@@ -293,7 +300,14 @@ function CampusAside({ me }: { me: Profile }) {
   return (
     <aside className="campus-aside">
       <div className="aside-profile">
-        <Person profile={me} />
+        <div>
+          <Person profile={me} />
+          {me.campus_status && (
+            <small className="aside-status">
+              <MapPin size={11} /> {me.campus_status}
+            </small>
+          )}
+        </div>
         <Link className="text-button" to={"/u/" + me.username}>
           Mi perfil
         </Link>
@@ -811,13 +825,17 @@ export function ProfilePage({
   const { username } = useParams();
   const [edit, setEdit] = useState(false);
   const [selected, setSelected] = useState<Post>();
-  const [tab, setTab] = useState<"posts" | "tagged" | "saved">("posts");
+  const [tab, setTab] = useState<"posts" | "tagged" | "saved" | "insights">(
+    "posts",
+  );
   const [followModal, setFollowModal] = useState<"followers" | "following" | null>(
     null,
   );
   const [error, setError] = useState<unknown>();
   const [busy, setBusy] = useState(false);
   const [avatarFile, setAvatarFile] = useState<File>();
+  const [bannerFile, setBannerFile] = useState<File>();
+  const [campusStatusDraft, setCampusStatusDraft] = useState("");
   const info = useLoad(async () => {
     const p = (await result(
       db().from("profiles").select("*").eq("username", username).maybeSingle(),
@@ -980,6 +998,11 @@ export function ProfilePage({
         await result(db().rpc("set_avatar", { p_media: media }));
         setAvatarFile(undefined);
       }
+      if (bannerFile) {
+        const bMedia = await uploadImage(bannerFile);
+        await result(db().rpc("set_banner", { p_media: bMedia }));
+        setBannerFile(undefined);
+      }
       await result(
         db()
           .from("profiles")
@@ -990,12 +1013,26 @@ export function ProfilePage({
             grade_course: f.get("course"),
             club: f.get("club"),
             gang: f.get("gang") || null,
+            campus_status: campusStatusDraft.trim(),
           })
           .eq("id", me.id),
       );
       await refresh();
       info.reload();
       setEdit(false);
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function removeBanner() {
+    setBusy(true);
+    setError(undefined);
+    try {
+      await result(db().rpc("clear_banner"));
+      await refresh();
+      info.reload();
     } catch (e) {
       setError(e);
     } finally {
@@ -1010,6 +1047,13 @@ export function ProfilePage({
   const own = p.id === me.id;
   return (
     <main className="profile-page">
+      <div
+        className={"profile-banner " + (p.banner_url ? "has-img" : "")}
+        style={
+          p.banner_url ? { backgroundImage: `url(${p.banner_url})` } : undefined
+        }
+        aria-hidden={!p.banner_url}
+      />
       <header className="profile-header">
         <Avatar profile={p} size={112} />
         <div>
@@ -1040,6 +1084,11 @@ export function ProfilePage({
             {p.character_age} años · {p.grade_course}
           </p>
           <div className="tags">
+            {p.campus_status && (
+              <span className="pill status-pill">
+                <MapPin size={13} /> {p.campus_status}
+              </span>
+            )}
             {p.club && <span className="pill">{p.club}</span>}
             {p.gang && <span className="pill blue">{p.gang}</span>}
             {p.is_featured && (
@@ -1061,7 +1110,13 @@ export function ProfilePage({
           <p className="bio">{p.bio}</p>
           {own ? (
             <div className="action-row">
-              <button className="secondary" onClick={() => setEdit(!edit)}>
+              <button
+                className="secondary"
+                onClick={() => {
+                  if (!edit) setCampusStatusDraft(p.campus_status || "");
+                  setEdit(!edit);
+                }}
+              >
                 {edit ? "Cancelar edición" : "Editar perfil"}
               </button>
               <Link className="button secondary" to="/rules">
@@ -1096,24 +1151,80 @@ export function ProfilePage({
       <ErrorBox error={error} />
       {edit && (
         <form className="profile-edit" onSubmit={save}>
-          <label>
-            Foto del personaje
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) {
-                  const issue = validateImage(file);
-                  if (issue) {
-                    setError(issue);
-                    return;
+          <div className="form-row">
+            <label>
+              Foto del personaje
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) {
+                    const issue = validateImage(file);
+                    if (issue) {
+                      setError(issue);
+                      return;
+                    }
+                    setAvatarFile(file);
                   }
-                  setAvatarFile(file);
-                }
-              }}
+                }}
+              />
+            </label>
+            <label>
+              Portada / Banner del perfil (opcional)
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) {
+                    const issue = validateImage(file);
+                    if (issue) {
+                      setError(issue);
+                      return;
+                    }
+                    setBannerFile(file);
+                  }
+                }}
+              />
+            </label>
+          </div>
+          {p.banner_url && (
+            <button
+              type="button"
+              className="text-button"
+              disabled={busy}
+              style={{ marginBottom: 14 }}
+              onClick={() => void removeBanner()}
+            >
+              Quitar portada actual
+            </button>
+          )}
+          <label>
+            Ubicación / Estado actual en el campus (IC)
+            <input
+              value={campusStatusDraft}
+              onChange={(e) => setCampusStatusDraft(e.target.value)}
+              maxLength={60}
+              placeholder="Ej: En la azotea, Estudiando en biblioteca…"
             />
           </label>
+          <div className="hashtag-chips" style={{ marginBottom: 16 }}>
+            {campusStatusPresets.map((st) => (
+              <button
+                key={st}
+                type="button"
+                className={
+                  "chip " + (campusStatusDraft === st ? "active" : "")
+                }
+                onClick={() =>
+                  setCampusStatusDraft(campusStatusDraft === st ? "" : st)
+                }
+              >
+                <MapPin size={12} /> {st}
+              </button>
+            ))}
+          </div>
           <label>
             Nombre
             <input
@@ -1162,6 +1273,8 @@ export function ProfilePage({
           <button disabled={busy}>Guardar perfil</button>
         </form>
       )}
+      <HighlightsStrip profileId={p.id} me={me} />
+      <CharacterLinksSection profile={p} me={me} />
       <div className="feed-tabs" role="tablist" aria-label="Galería del perfil">
         <button
           type="button"
@@ -1182,18 +1295,29 @@ export function ProfilePage({
           <AtSign size={16} /> Etiquetados
         </button>
         {own && (
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "saved"}
-            className={"tab-link " + (tab === "saved" ? "active" : "")}
-            onClick={() => {
-              setTab("saved");
-              savedGrid.reload();
-            }}
-          >
-            <Bookmark size={16} /> Guardados
-          </button>
+          <>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === "saved"}
+              className={"tab-link " + (tab === "saved" ? "active" : "")}
+              onClick={() => {
+                setTab("saved");
+                savedGrid.reload();
+              }}
+            >
+              <Bookmark size={16} /> Guardados
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === "insights"}
+              className={"tab-link " + (tab === "insights" ? "active" : "")}
+              onClick={() => setTab("insights")}
+            >
+              <BarChart3 size={16} /> Insights
+            </button>
+          </>
         )}
       </div>
       {tab === "posts" ? (
@@ -1312,6 +1436,8 @@ export function ProfilePage({
             </Empty>
           )}
         </>
+      ) : tab === "insights" && own ? (
+        <InsightsPanel />
       ) : (
         <>
           <ErrorBox error={savedGrid.error} />

@@ -1347,5 +1347,132 @@ await test("Fase 9: carruseles multi-foto, comentarios en hilo + likes, pines (m
   ).rows.map((r) => r.status);
   assert.deepEqual(delStatuses, ["deleting", "deleting"]);
 });
+await db.exec(
+  await readFile(
+    new URL(
+      "../supabase/migrations/20261217000500_phase10_roleplay_advanced.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  ),
+);
+await test("Fase 10: ShiroNotes, Banner, Amigos Cercanos, Highlights, Vínculos IC e Insights", async () => {
+  // ShiroNotes 24h y estado en el campus
+  await as(u1, "select public.set_shiro_note('Estudiando en la biblioteca','study')");
+  assert.equal(
+    (
+      await as(u2, "select content from public.shiro_notes where profile_id=$1", [
+        p1,
+      ])
+    ).rows[0].content,
+    "Estudiando en la biblioteca",
+  );
+  await as(u1, "update public.profiles set campus_status='En la azotea' where id=$1", [
+    p1,
+  ]);
+  assert.equal(
+    (await as(u2, "select campus_status from public.profiles where id=$1", [p1]))
+      .rows[0].campus_status,
+    "En la azotea",
+  );
+
+  // Banner protegido por RPC
+  const bMedia = (
+    await db.query("select public.media_reserve($1,256,'image/jpeg') as m", [p1])
+  ).rows[0].m;
+  await db.query("select public.media_ready($1,$2,$3,$4)", [
+    bMedia.id,
+    p1,
+    "images/" + bMedia.id + ".jpg",
+    "https://images.example/" + bMedia.id + ".jpg",
+  ]);
+  await as(u1, "select public.set_banner($1)", [bMedia.id]);
+  assert.equal(
+    (await as(u2, "select banner_url from public.profiles where id=$1", [p1]))
+      .rows[0].banner_url,
+    "https://images.example/" + bMedia.id + ".jpg",
+  );
+
+  // Amigos Cercanos: solo u2 está en el círculo de u1; u2 ve la historia privada, u1 no puede revelar lista
+  await as(
+    u1,
+    "insert into public.close_friends(owner_id,friend_id) values ($1,$2)",
+    [p1, p2],
+  );
+  assert.equal(
+    (await as(u2, "select * from public.close_friends")).rows.length,
+    0,
+  );
+  const cfStory = (
+    await as(
+      u1,
+      "select public.create_story('text',null,'Secreto del círculo','lavender',null,null,'close_friends') as id",
+    )
+  ).rows[0].id;
+  assert.equal(
+    (await as(u2, "select id from public.stories where id=$1", [cfStory])).rows
+      .length,
+    1,
+  );
+  await denied(() =>
+    as(u1, "select public.save_story_to_highlight($1,'Secretos','sparkles')", [
+      cfStory,
+    ]),
+  );
+
+  // Highlight de historia pública + protección del medio contra expiración
+  const pubStory = (
+    await as(
+      u1,
+      "select public.create_story('text',null,'Recuerdo del Festival','sky',null,null,'all') as id",
+    )
+  ).rows[0].id;
+  const hlId = (
+    await as(
+      u1,
+      "select public.save_story_to_highlight($1,'Festival','sparkles') as id",
+      [pubStory],
+    )
+  ).rows[0].id;
+  assert.equal(
+    (
+      await as(
+        u2,
+        "select title from public.story_highlights where id=$1",
+        [hlId],
+      )
+    ).rows[0].title,
+    "Festival",
+  );
+
+  // Vínculos IC mutuos: solicitud pendiente solo visible a los dos; aceptada visible a todos
+  const linkId = (
+    await as(
+      u1,
+      "select public.request_character_link($1,'best_friend') as id",
+      [p2],
+    )
+  ).rows[0].id;
+  assert.equal(
+    (await as(u3, "select id from public.character_links where id=$1", [linkId]))
+      .rows.length,
+    0,
+  );
+  await denied(() =>
+    as(u1, "select public.respond_character_link($1,true)", [linkId]),
+  );
+  await as(u2, "select public.respond_character_link($1,true)", [linkId]);
+  assert.equal(
+    (await as(u3, "select status from public.character_links where id=$1", [linkId]))
+      .rows[0].status,
+    "accepted",
+  );
+
+  // Insights privados del personaje
+  const insights = (await as(u1, "select public.get_my_insights() as i")).rows[0]
+    .i;
+  assert(typeof insights.total_posts === "number");
+  assert(typeof insights.total_likes === "number");
+});
 console.log(checks + " pruebas de seguridad y comportamiento aprobadas");
 await db.close();

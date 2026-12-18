@@ -27,6 +27,7 @@ import {
   Name,
   useLoad,
 } from "./ui";
+import ShiroNotesBar from "./ShiroNotesBar";
 
 export default function DirectPage({
   me,
@@ -101,6 +102,7 @@ export default function DirectPage({
         </div>
       </div>
       <ErrorBox error={error || conversations.error} />
+      <ShiroNotesBar me={me} onSelectPerson={(pid) => void startChat(pid)} />
       <div className={"direct-layout" + (conversationId ? " has-active" : "")}>
         <aside className="direct-sidebar" aria-label="Conversaciones">
           <label className="search">
