@@ -25,6 +25,9 @@ import {
   CalendarDays,
   Moon,
   Sun,
+  Menu,
+  X,
+  FileText,
 } from "lucide-react";
 import type { Session } from "@supabase/supabase-js";
 import { configured, db, result, supabase } from "./lib/supabase";
@@ -70,6 +73,7 @@ export default function App() {
   });
   const [loading, setLoading] = useState(configured);
   const [signingOut, setSigningOut] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [theme, setTheme] = useState<ThemeMode>(() => {
     try {
       return window.localStorage.getItem("shirogram-theme") === "night"
@@ -226,6 +230,17 @@ export default function App() {
       void db().removeChannel(channel);
     };
   }, [profile?.id, profile?.accepted_ic_rules, profile?.rules_version]);
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [location.pathname]);
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [mobileMenuOpen]);
   useEffect(() => {
     if (session) {
       setLoading(true);
@@ -411,45 +426,99 @@ export default function App() {
           <Link to="/" className="brand brand-inline">
             shirogram <ShiroMark size={19} />
           </Link>
-          <Link to="/news" aria-label="Shirogane News">
-            <Newspaper size={20} />
-          </Link>
-          <Link to="/yearbook" aria-label="Anuario">
-            <BookOpen size={20} />
-          </Link>
-          <Link to="/events" aria-label="Eventos">
-            <CalendarDays size={20} />
-          </Link>
-          <Link to="/clubs" aria-label="Clubes">
-            <UsersRound size={20} />
-          </Link>
           <Link to="/explore" aria-label="Buscar">
-            <Search />
+            <Search size={20} />
           </Link>
           <button
             type="button"
-            className="icon-button"
-            aria-label={
-              theme === "night"
-                ? "Cambiar a modo claro"
-                : "Cambiar a modo noche"
-            }
-            title={theme === "night" ? "Modo claro" : "Noche en Shirogane"}
-            onClick={toggleTheme}
+            className="icon-button mobile-menu-btn"
+            aria-label="Abrir menú"
+            aria-expanded={mobileMenuOpen}
+            onClick={() => setMobileMenuOpen(true)}
           >
-            {theme === "night" ? <Sun size={20} /> : <Moon size={20} />}
-          </button>
-          <button
-            type="button"
-            className="icon-button mobile-signout"
-            aria-label="Cerrar sesión"
-            title="Cerrar sesión"
-            disabled={signingOut}
-            onClick={() => void handleSignOut()}
-          >
-            <LogOut size={20} />
+            <Menu size={21} />
           </button>
         </header>
+        {mobileMenuOpen && (
+          <div
+            className="mobile-drawer-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Menú de Shirogram"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setMobileMenuOpen(false);
+            }}
+          >
+            <div className="mobile-drawer">
+              <div className="staff-person-row">
+                <Link
+                  className="person"
+                  to={"/u/" + profile.username}
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  <Avatar profile={profile} size={40} />
+                  <span>
+                    <strong>{profile.full_name}</strong>
+                    <small>@{profile.username}</small>
+                  </span>
+                </Link>
+                <button
+                  type="button"
+                  className="icon-button"
+                  aria-label="Cerrar menú"
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  <X size={20} />
+                </button>
+              </div>
+              <nav className="mobile-drawer-links" aria-label="Más secciones">
+                <NavLink to="/news" onClick={() => setMobileMenuOpen(false)}>
+                  <Newspaper size={19} /> Shirogane News
+                </NavLink>
+                <NavLink
+                  to="/yearbook"
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  <BookOpen size={19} /> Anuario Digital
+                </NavLink>
+                <NavLink to="/clubs" onClick={() => setMobileMenuOpen(false)}>
+                  <UsersRound size={19} /> Clubes y Pandillas
+                </NavLink>
+                <NavLink to="/events" onClick={() => setMobileMenuOpen(false)}>
+                  <CalendarDays size={19} /> Eventos IC
+                </NavLink>
+                <Link to="/rules" onClick={() => setMobileMenuOpen(false)}>
+                  <FileText size={19} /> Normas IC/OOC
+                </Link>
+                {profile.role === "staff" && (
+                  <NavLink to="/staff" onClick={() => setMobileMenuOpen(false)}>
+                    <ShieldCheck size={19} /> Panel Staff
+                  </NavLink>
+                )}
+              </nav>
+              <div className="sidebar-actions">
+                <button
+                  type="button"
+                  className="theme-toggle"
+                  onClick={toggleTheme}
+                  aria-pressed={theme === "night"}
+                >
+                  {theme === "night" ? <Sun size={16} /> : <Moon size={16} />}
+                  {theme === "night" ? "Modo claro" : "Noche en Shirogane"}
+                </button>
+                <button
+                  type="button"
+                  className="signout"
+                  disabled={signingOut}
+                  onClick={() => void handleSignOut()}
+                >
+                  <LogOut size={17} />{" "}
+                  {signingOut ? "Saliendo…" : "Cerrar sesión"}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
         <Routes>
           <Route path="/" element={<Feed me={profile} />} />
           <Route path="/p/:postId" element={<PostDetailPage me={profile} />} />

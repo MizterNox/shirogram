@@ -11,11 +11,17 @@ import {
   Pencil,
   Trash2,
   Maximize2,
+  ChevronLeft,
+  ChevronRight,
+  Pin,
+  CornerDownRight,
+  X,
 } from "lucide-react";
 import { db, result } from "../lib/supabase";
 import {
   canManagePost,
   categoryLabels,
+  getPostImages,
   normalizeHashtag,
   postSharePath,
   timeAgo,
@@ -84,6 +90,7 @@ export default function PostCard({
   onBookmarkChange?: (postId: string, saved: boolean) => void;
 }) {
   const [localPost, setLocalPost] = useState<Post>(post);
+  const [slideIdx, setSlideIdx] = useState(0);
   const [showComments, setShowComments] = useState(defaultShowComments);
   const [menuOpen, setMenuOpen] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -102,8 +109,12 @@ export default function PostCard({
     setLocalPost(post);
     setEditCaption(post.caption);
     setEditLocation(post.location);
+    setSlideIdx(0);
   }, [post]);
 
+  const images = getPostImages(localPost);
+  const safeSlide = Math.min(slideIdx, Math.max(0, images.length - 1));
+  const currentImage = images[safeSlide] || localPost.image_url;
   const isOwner = canManagePost(localPost, me);
 
   function showToast(msg: string) {
@@ -240,6 +251,32 @@ export default function PostCard({
     }
   }
 
+  async function togglePin() {
+    setBusy(true);
+    setError(undefined);
+    try {
+      const pinned = (await result(
+        db().rpc("toggle_pin_post", { p_post: post.id }),
+      )) as boolean;
+      const updated: Post = {
+        ...localPost,
+        pinned_at: pinned ? new Date().toISOString() : null,
+      };
+      setLocalPost(updated);
+      setMenuOpen(false);
+      onUpdated?.(updated);
+      showToast(
+        pinned
+          ? "Publicación fijada en tu perfil."
+          : "Publicación desfijada de tu perfil.",
+      );
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function sendReport(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
@@ -333,6 +370,11 @@ export default function PostCard({
               <strong>Personaje</strong>
             )}
             <small>
+              {localPost.pinned_at && (
+                <>
+                  <Pin size={11} /> Fijada ·{" "}
+                </>
+              )}
               {localPost.location && (
                 <>
                   <MapPin size={11} /> {localPost.location} ·{" "}
@@ -364,16 +406,46 @@ export default function PostCard({
         </button>
       </header>
 
-      <div
-        className="post-image-wrap"
-        onDoubleClick={handleDoubleTapLike}
-      >
+      <div className="post-image-wrap" onDoubleClick={handleDoubleTapLike}>
         <img
           className="post-image"
-          src={localPost.image_url}
+          src={currentImage}
           alt={localPost.caption.slice(0, 160) || "Recuerdo de Shirogane Academy"}
           loading="lazy"
         />
+        {images.length > 1 && (
+          <>
+            <span className="carousel-badge">
+              {safeSlide + 1} / {images.length}
+            </span>
+            {safeSlide > 0 && (
+              <button
+                type="button"
+                className="carousel-nav prev"
+                aria-label="Foto anterior"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setSlideIdx((i) => Math.max(0, i - 1));
+                }}
+              >
+                <ChevronLeft size={18} />
+              </button>
+            )}
+            {safeSlide < images.length - 1 && (
+              <button
+                type="button"
+                className="carousel-nav next"
+                aria-label="Foto siguiente"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setSlideIdx((i) => Math.min(images.length - 1, i + 1));
+                }}
+              >
+                <ChevronRight size={18} />
+              </button>
+            )}
+          </>
+        )}
         {burstHeart && (
           <span className="double-tap-heart" aria-hidden="true">
             <Heart size={64} fill="currentColor" />
@@ -392,6 +464,22 @@ export default function PostCard({
           <Maximize2 size={15} />
         </button>
       </div>
+
+      {images.length > 1 && (
+        <div className="carousel-dots" role="tablist" aria-label="Fotos del álbum">
+          {images.map((url, idx) => (
+            <button
+              key={url + idx}
+              type="button"
+              role="tab"
+              aria-selected={idx === safeSlide}
+              aria-label={`Ver foto ${idx + 1} de ${images.length}`}
+              className={"carousel-dot " + (idx === safeSlide ? "active" : "")}
+              onClick={() => setSlideIdx(idx)}
+            />
+          ))}
+        </div>
+      )}
 
       <div className="post-body">
         <div className="post-actions">
@@ -483,6 +571,15 @@ export default function PostCard({
           <div className="post-owner-menu">
             {!editing && !confirmDelete && (
               <div className="action-row">
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={busy}
+                  onClick={() => void togglePin()}
+                >
+                  <Pin size={15} />{" "}
+                  {localPost.pinned_at ? "Desfijar" : "Fijar en perfil"}
+                </button>
                 <button
                   type="button"
                   className="secondary"
@@ -601,7 +698,7 @@ export default function PostCard({
 
       {zoomOpen && (
         <ImageLightbox
-          src={localPost.image_url}
+          src={currentImage}
           alt={localPost.caption.slice(0, 160) || "Recuerdo de Shirogane Academy"}
           onClose={() => setZoomOpen(false)}
         />
@@ -610,6 +707,16 @@ export default function PostCard({
     </article>
   );
 }
+
+type CommentRow = {
+  id: string;
+  post_id: string;
+  profile_id: string;
+  parent_id: string | null;
+  content: string;
+  created_at: string;
+  profiles: Profile;
+};
 
 function Comments({
   postId,
@@ -620,19 +727,38 @@ function Comments({
   me: Profile;
   onChanged: () => void;
 }) {
-  const comments = useLoad(
-    async () =>
-      await result(
-        db()
-          .from("post_comments")
-          .select("*,profiles!post_comments_profile_id_fkey(*)")
-          .eq("post_id", postId)
-          .order("created_at", { ascending: true })
-          .limit(100),
-      ),
-    [postId],
-  );
+  const comments = useLoad(async () => {
+    const rows = (await result(
+      db()
+        .from("post_comments")
+        .select("*,profiles!post_comments_profile_id_fkey(*)")
+        .eq("post_id", postId)
+        .order("created_at", { ascending: true })
+        .limit(120),
+    )) as unknown as CommentRow[];
+    const ids = rows.map((r) => r.id);
+    const likes = ids.length
+      ? ((await result(
+          db()
+            .from("comment_likes")
+            .select("comment_id,profile_id")
+            .in("comment_id", ids),
+        )) as Array<{ comment_id: string; profile_id: string }>)
+      : [];
+    const likeCounts = new Map<string, number>();
+    const likedSet = new Set<string>();
+    for (const l of likes) {
+      likeCounts.set(l.comment_id, (likeCounts.get(l.comment_id) || 0) + 1);
+      if (l.profile_id === me.id) likedSet.add(l.comment_id);
+    }
+    return { rows, likeCounts, likedSet };
+  }, [postId, me.id]);
+
   const [draft, setDraft] = useState("");
+  const [replyTo, setReplyTo] = useState<{
+    id: string;
+    username: string;
+  } | null>(null);
   const [error, setError] = useState<unknown>();
   const [busy, setBusy] = useState(false);
 
@@ -646,9 +772,15 @@ function Comments({
       await result(
         db()
           .from("post_comments")
-          .insert({ post_id: postId, profile_id: me.id, content: text }),
+          .insert({
+            post_id: postId,
+            profile_id: me.id,
+            parent_id: replyTo?.id || null,
+            content: text,
+          }),
       );
       setDraft("");
+      setReplyTo(null);
       comments.reload();
       onChanged();
     } catch (e) {
@@ -672,37 +804,131 @@ function Comments({
     }
   }
 
-  return (
-    <section className="comments" aria-label="Comentarios">
-      {comments.data?.map((c) => (
-        <div key={c.id} className="comment">
-          <div className="comment-row">
-            <div>
-              <Link to={"/u/" + c.profiles.username}>
-                <strong>{c.profiles.full_name}</strong>
-              </Link>
-              <p>
-                <RichText text={c.content} />
-              </p>
-            </div>
-            {(c.profile_id === me.id || me.role === "staff") && (
+  async function toggleCommentLike(commentId: string, currentlyLiked: boolean) {
+    setBusy(true);
+    setError(undefined);
+    try {
+      if (currentlyLiked) {
+        await result(
+          db()
+            .from("comment_likes")
+            .delete()
+            .eq("comment_id", commentId)
+            .eq("profile_id", me.id),
+        );
+      } else {
+        await result(
+          db()
+            .from("comment_likes")
+            .insert({ comment_id: commentId, profile_id: me.id }),
+        );
+      }
+      comments.reload();
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const allRows = comments.data?.rows || [];
+  const rootComments = allRows.filter((c) => !c.parent_id);
+  const repliesByParent = new Map<string, CommentRow[]>();
+  for (const c of allRows) {
+    if (c.parent_id) {
+      const arr = repliesByParent.get(c.parent_id) || [];
+      arr.push(c);
+      repliesByParent.set(c.parent_id, arr);
+    }
+  }
+
+  function renderComment(c: CommentRow, isReply = false) {
+    const liked = comments.data?.likedSet.has(c.id) || false;
+    const likeCount = comments.data?.likeCounts.get(c.id) || 0;
+    const replyTargetId = isReply && c.parent_id ? c.parent_id : c.id;
+    return (
+      <div key={c.id} className="comment">
+        <div className="comment-row">
+          <div>
+            <Link to={"/u/" + c.profiles.username}>
+              <strong>{c.profiles.full_name}</strong>
+            </Link>
+            <p>
+              <RichText text={c.content} />
+            </p>
+            <div className="comment-actions-row">
+              <small>{timeAgo(c.created_at)}</small>
               <button
                 type="button"
-                className="icon-button comment-delete"
+                className={"comment-like-btn " + (liked ? "liked" : "")}
                 disabled={busy}
-                aria-label="Eliminar comentario"
-                title="Eliminar comentario"
-                onClick={() => void remove(c.id)}
+                aria-pressed={liked}
+                aria-label={liked ? "Quitar me gusta" : "Me gusta"}
+                onClick={() => void toggleCommentLike(c.id, liked)}
               >
-                <Trash2 size={14} />
+                <Heart size={13} fill={liked ? "currentColor" : "none"} />
+                {likeCount > 0 && <span>{likeCount}</span>}
               </button>
-            )}
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => {
+                  setReplyTo({
+                    id: replyTargetId,
+                    username: c.profiles.username,
+                  });
+                  if (!draft.startsWith("@" + c.profiles.username)) {
+                    setDraft("@" + c.profiles.username + " ");
+                  }
+                }}
+              >
+                <CornerDownRight size={12} /> Responder
+              </button>
+            </div>
           </div>
+          {(c.profile_id === me.id || me.role === "staff") && (
+            <button
+              type="button"
+              className="icon-button comment-delete"
+              disabled={busy}
+              aria-label="Eliminar comentario"
+              title="Eliminar comentario"
+              onClick={() => void remove(c.id)}
+            >
+              <Trash2 size={14} />
+            </button>
+          )}
         </div>
-      ))}
+        {!isReply && !!repliesByParent.get(c.id)?.length && (
+          <div className="comment-replies">
+            {repliesByParent.get(c.id)!.map((rep) => renderComment(rep, true))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <section className="comments" aria-label="Comentarios">
+      {rootComments.map((c) => renderComment(c, false))}
       {comments.loading && <small>Cargando comentarios…</small>}
-      {comments.data?.length === 100 && (
-        <small>Se muestran los primeros 100 comentarios.</small>
+      {allRows.length === 120 && (
+        <small>Se muestran los primeros 120 comentarios.</small>
+      )}
+      {replyTo && (
+        <div className="replying-banner">
+          <span>
+            Respondiendo a <strong>@{replyTo.username}</strong>
+          </span>
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="Cancelar respuesta"
+            onClick={() => setReplyTo(null)}
+          >
+            <X size={14} />
+          </button>
+        </div>
       )}
       <form className="comment-form" onSubmit={send}>
         <AutocompleteField

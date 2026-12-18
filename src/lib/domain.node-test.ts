@@ -9,6 +9,7 @@ import {
   canEditNews,
   canManageGroups,
   canManagePost,
+  getPostImages,
   postSharePath,
   newsArticlePath,
   formatEventCountdown,
@@ -113,6 +114,19 @@ test("Enlace directo y permisos de gestión propia de publicación", () => {
     canManagePost({ profile_id: null, is_anonymous: true }, { id: "p1" }),
     false,
   );
+  assert.deepEqual(
+    getPostImages({
+      image_url: "https://a.test/1.jpg",
+      post_media: [
+        { id: "2", image_url: "https://a.test/2.jpg", position: 1 },
+        { id: "1", image_url: "https://a.test/1.jpg", position: 0 },
+      ],
+    }),
+    ["https://a.test/1.jpg", "https://a.test/2.jpg"],
+  );
+  assert.deepEqual(getPostImages({ image_url: "https://a.test/only.jpg" }), [
+    "https://a.test/only.jpg",
+  ]);
 });
 test("Autocompletado de @menciones/#hashtags y detección de chat no leído", () => {
   const text = "Nos vemos en #Shi";

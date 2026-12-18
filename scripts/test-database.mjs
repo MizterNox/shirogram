@@ -1224,5 +1224,128 @@ await test("Fase 7: Clubes/Pandillas, Eventos IC + RSVP y comentarios/reacciones
     0,
   );
 });
+await db.exec(
+  await readFile(
+    new URL(
+      "../supabase/migrations/20261217000400_phase9_instagram_core.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  ),
+);
+await test("Fase 9: carruseles multi-foto, comentarios en hilo + likes, pines (máx 3) y Etiquetados", async () => {
+  const mkMedia = async (profile) => {
+    const m = (
+      await db.query("select public.media_reserve($1,256,'image/jpeg') as m", [
+        profile,
+      ])
+    ).rows[0].m;
+    await db.query("select public.media_ready($1,$2,$3,$4)", [
+      m.id,
+      profile,
+      "images/" + m.id + ".jpg",
+      "https://images.example/" + m.id + ".jpg",
+    ]);
+    return m.id;
+  };
+
+  // Carrusel de 2 fotos con mención a @persona_1
+  const mA = await mkMedia(p1);
+  const mB = await mkMedia(p1);
+  const carPost = (
+    await as(
+      u1,
+      "select public.create_carousel_post(array[$1::uuid,$2::uuid],'Álbum del club con @persona_1','Patio','Club activities',false) as id",
+      [mA, mB],
+    )
+  ).rows[0].id;
+  assert.equal(
+    (
+      await as(
+        u2,
+        "select position from public.post_media where post_id=$1 order by position",
+        [carPost],
+      )
+    ).rows.length,
+    2,
+  );
+
+  // Pestaña Etiquetados incluye el post visible con mención, nunca confesiones anónimas
+  const mAnon = await mkMedia(p1);
+  const anonTagged = (
+    await as(
+      u1,
+      "select public.create_carousel_post(array[$1::uuid],'Secreto para @persona_1','Azotea','Anonymous thoughts',true) as id",
+      [mAnon],
+    )
+  ).rows[0].id;
+  const taggedIds = (
+    await as(u2, "select post_id from public.get_tagged_post_ids($1,20,0)", [p2])
+  ).rows.map((r) => r.post_id);
+  assert(taggedIds.includes(carPost));
+  assert(!taggedIds.includes(anonTagged));
+
+  // Pines en perfil: solo dueño, máximo 3
+  await denied(() => as(u2, "select public.toggle_pin_post($1)", [carPost]));
+  assert.equal(
+    (await as(u1, "select public.toggle_pin_post($1) as p", [carPost])).rows[0]
+      .p,
+    true,
+  );
+  assert.equal(
+    (await as(u1, "select public.toggle_pin_post($1) as p", [carPost])).rows[0]
+      .p,
+    false,
+  );
+
+  // Comentarios en hilo + likes en comentarios
+  const rootC = (
+    await as(
+      u2,
+      "insert into public.post_comments(post_id,profile_id,content) values ($1,$2,'¡Qué fotazas!') returning id",
+      [carPost, p2],
+    )
+  ).rows[0].id;
+  const replyC = (
+    await as(
+      u1,
+      "insert into public.post_comments(post_id,profile_id,content,parent_id) values ($1,$2,'¡Gracias!',$3) returning id",
+      [carPost, p1, rootC],
+    )
+  ).rows[0].id;
+  await denied(() =>
+    as(
+      u1,
+      "insert into public.post_comments(post_id,profile_id,content,parent_id) values ($1,$2,'Hilo cruzado',$3)",
+      [anonTagged, p1, rootC],
+    ),
+  );
+  await as(
+    u1,
+    "insert into public.comment_likes(comment_id,profile_id) values ($1,$2)",
+    [rootC, p1],
+  );
+  assert.equal(
+    (
+      await as(
+        u2,
+        "select count(*)::int as c from public.comment_likes where comment_id=$1",
+        [rootC],
+      )
+    ).rows[0].c,
+    1,
+  );
+  assert(replyC);
+
+  // Eliminar carrusel marca TODAS sus imágenes (principal + extra) como deleting en R2
+  await as(u1, "select public.delete_own_post($1)", [carPost]);
+  const delStatuses = (
+    await db.query("select status from private.media where id in ($1,$2)", [
+      mA,
+      mB,
+    ])
+  ).rows.map((r) => r.status);
+  assert.deepEqual(delStatuses, ["deleting", "deleting"]);
+});
 console.log(checks + " pruebas de seguridad y comportamiento aprobadas");
 await db.close();

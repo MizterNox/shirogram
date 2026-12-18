@@ -16,8 +16,10 @@ Documento maestro de fases acordadas con el cliente y seguimiento de validacione
 | **Fase 5 — Pulido UX/UI de la experiencia social base** | ✅ Completada y validada en producción | **100%** (5/5) |
 | **Fase 6 — Tiempo Real: Stories, Direct y Notificaciones** | ✅ Completada y validada en producción | **100%** (4/4) |
 | **Fase 7 — Vida Escolar Interactiva: Clubes, Eventos y News 2.0** | ✅ Completada y validada en producción | **100%** (4/4) |
-| **Fase 8 — Centro Staff Pro, PWA Móvil y Cierre de Producción** | 🚀 Desplegada en producción *(cierre global)* | **100%** (3/3) |
-| **Avance global del proyecto** | ✅ 8 fases completadas | **100%** (36/36) |
+| **Fase 8 — Centro Staff Pro, PWA Móvil y Cierre de Producción** | ✅ Completada y validada en producción | **100%** (3/3) |
+| **Fase 9 — Pulido Visual Móvil/Noche + Instagram Core** | 🚀 Desplegada en producción *(pendiente validación del usuario)* | **100%** (4/4) |
+| **Fase 10 — Experiencia Roleplay Avanzada (Notes, Highlights y Vínculos IC)** | ⏳ Planificada | **0%** (0/4) |
+| **Avance global del proyecto** | 🚧 En evolución (Fases 1–9 completadas) | **91%** (40/44) |
 
 ---
 
@@ -145,7 +147,7 @@ Documento maestro de fases acordadas con el cliente y seguimiento de validacione
 ---
 
 ## Fase 8 — Centro Staff Pro, PWA Móvil y Cierre de Producción (100%)
-**Estado:** 🚀 Completada y desplegada en `https://shirogram.pages.dev` *(pendiente validación final del usuario)*
+**Estado:** ✅ Completada, desplegada y validada en producción (`https://shirogram.pages.dev`)
 
 - [x] **Panel Staff por pestañas y métricas:** secciones organizadas (*Reportes*, *Cuentas y Sanciones*, *Incidencias*, *Auditoría*), tarjeta de métricas clave e historial de sanciones revocadas.
 - [x] **App instalable (PWA):** `manifest.webmanifest`, icono `ShiroMark`, service worker ligero y metadatos móviles para instalación en Android/iOS.
@@ -155,3 +157,23 @@ Documento maestro de fases acordadas con el cliente y seguimiento de validacione
 - **Centro Staff Pro:** tablero con 4 métricas en vivo (*Personajes activos*, *Publicaciones de los últimos 7 días*, *Reportes pendientes* e *Incidencias abiertas*), organización en 4 pestañas (*Reportes*, *Cuentas y Sanciones*, *Incidencias*, *Auditoría*), vista separada de sanciones activas vs. historial de revocadas/expiradas y buscador de auditoría.
 - **Aplicación instalable (PWA):** manifiesto web (`manifest.webmanifest`), icono SVG oficial `ShiroMark`, metadatos móviles Android/iOS y service worker seguro sin caché de APIs autenticadas para instalar SHIROGRAM en la pantalla de inicio.
 - **Guía de cierre de producción:** checklist operativo en `docs/PRODUCTION-CLOSURE.md` para activar correos con Resend y dominio propio en Cloudflare R2 cuando se decida la apertura pública.
+
+---
+
+## Fase 9 — Pulido Visual Móvil/Noche + Instagram Core (100%)
+**Estado:** 🚀 Migración aplicada en Supabase hospedado y desplegada en `https://shirogram.pages.dev` *(pendiente validación final del usuario)*
+
+- [x] **Correcciones UI/UX móvil y Modo Noche:** cabecera móvil limpia con menú cajón (*Drawer*), contraste corregido en encuestas de Stories en Modo Noche, estadísticas alineadas en móvil, Modo Noche en subida/bienvenida y overlay de contadores en la cuadrícula del perfil.
+- [x] **Carruseles multi-foto y filtros ligeros:** hasta 6 fotografías por publicación con deslizador/indicadores y 5 filtros visuales previos antes de subir a R2.
+- [x] **Comentarios en hilo y Me gusta en comentarios:** respuestas anidadas (`parent_id`) y likes en comentarios (`public.comment_likes`) con RLS.
+- [x] **Publicaciones fijadas (hasta 3) y pestaña «Etiquetados»:** fijar recuerdos arriba del perfil (`toggle_pin_post`) y ver recuerdos donde te mencionaron (excluyendo confesiones anónimas).
+
+---
+
+## Fase 10 — Experiencia Roleplay Avanzada (Notes, Highlights y Vínculos IC) (0%)
+**Estado:** ⏳ Planificada
+
+- [ ] **ShiroNotes (24 h) + Ubicación/Estado IC en el campus:** notas breves encima de Direct y estado actual editable del personaje.
+- [ ] **Historias Destacadas (Highlights) y Amigos Cercanos:** colecciones permanentes de historias en el perfil y círculo privado para Stories.
+- [ ] **Portada/Banner del perfil y Vínculos IC mutuos:** banner personalizable en perfil y relaciones roleadas (*Mejor amigo/a, Rival, Pareja, Compañero*) con confirmación mutua.
+- [ ] **Insights privados del personaje:** resumen de alcance e interacciones visible solo para el dueño del perfil.

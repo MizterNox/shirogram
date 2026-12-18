@@ -26,6 +26,9 @@ import {
   Flag,
   AlertTriangle,
   ClipboardList,
+  Pin,
+  Layers,
+  Wand2,
 } from "lucide-react";
 import { db, result, uploadImage } from "./lib/supabase";
 import {
@@ -37,9 +40,12 @@ import {
   isSanctionActive,
   badgePresets,
   formatEventCountdown,
+  getPostImages,
+  photoFilters,
   validateImage,
   timeAgo,
   type AcademyEvent,
+  type PhotoFilterId,
   type Post,
   type Profile,
   type ProfileBadge,
@@ -63,7 +69,8 @@ import IncidentsPanel from "./components/IncidentsPanel";
 import StoriesBar from "./components/StoriesBar";
 import AutocompleteField from "./components/AutocompleteField";
 import { BadgeIcon } from "./components/YearbookPage";
-const postSelect = "*,profiles!posts_profile_id_fkey(*)";
+const postSelect =
+  "*,profiles!posts_profile_id_fkey(*),post_media(id,image_url,position)";
 export function Feed({
   me,
   category = "",
@@ -491,34 +498,96 @@ export function Explore({ me }: { me: Profile }) {
     </>
   );
 }
+async function applyPhotoFilter(file: File, filterCss: string): Promise<File> {
+  if (!filterCss || filterCss === "none") return file;
+  const bitmap = await createImageBitmap(file);
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return file;
+    ctx.filter = filterCss;
+    ctx.drawImage(bitmap, 0, 0);
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, "image/jpeg", 0.92),
+    );
+    if (!blob) return file;
+    return new File([blob], file.name.replace(/\.[^.]+$/, "") + ".jpg", {
+      type: "image/jpeg",
+    });
+  } finally {
+    bitmap.close();
+  }
+}
 export function Publish({ me }: { me: Profile }) {
-  const [file, setFile] = useState<File>();
-  const [preview, setPreview] = useState("");
+  const [files, setFiles] = useState<File[]>([]);
+  const [previews, setPreviews] = useState<string[]>([]);
+  const [activeIdx, setActiveIdx] = useState(0);
+  const [filterId, setFilterId] = useState<PhotoFilterId>("original");
   const [caption, setCaption] = useState("");
   const [anonymous, setAnonymous] = useState(false);
   const [error, setError] = useState<unknown>();
   const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
+
   useEffect(() => {
-    if (!file) return;
-    const url = URL.createObjectURL(file);
-    setPreview(url);
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
+    const urls = files.map((f) => URL.createObjectURL(f));
+    setPreviews(urls);
+    return () => {
+      for (const u of urls) URL.revokeObjectURL(u);
+    };
+  }, [files]);
+
+  const activeFilter =
+    photoFilters.find((f) => f.id === filterId) || photoFilters[0];
+  const safeActive = Math.min(activeIdx, Math.max(0, previews.length - 1));
+
+  function addFiles(selectedList: FileList | null) {
+    if (!selectedList?.length) return;
+    const next: File[] = [...files];
+    for (const f of Array.from(selectedList)) {
+      if (next.length >= 6) {
+        setError("Puedes subir hasta 6 fotografías por publicación.");
+        break;
+      }
+      const err = validateImage(f);
+      if (err) {
+        setError(err);
+        return;
+      }
+      next.push(f);
+    }
+    setError(undefined);
+    setFiles(next);
+    setActiveIdx(next.length - 1);
+  }
+
+  function removeFile(idx: number) {
+    const next = files.filter((_, i) => i !== idx);
+    setFiles(next);
+    setActiveIdx(Math.max(0, Math.min(activeIdx, next.length - 1)));
+  }
+
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!file) {
-      setError("Selecciona una imagen.");
+    if (!files.length) {
+      setError("Selecciona al menos una imagen.");
       return;
     }
     const form = new FormData(e.currentTarget);
     setBusy(true);
     setError(undefined);
     try {
-      const id = await uploadImage(file);
+      const mediaIds: string[] = [];
+      for (const f of files) {
+        const processed = await applyPhotoFilter(f, activeFilter.css);
+        const id = await uploadImage(processed);
+        mediaIds.push(id);
+      }
       await result(
-        db().rpc("create_post", {
-          p_media: id,
+        db().rpc("create_carousel_post", {
+          p_media_ids: mediaIds,
           p_caption: form.get("caption"),
           p_location: form.get("location"),
           p_category: form.get("category"),
@@ -535,38 +604,88 @@ export function Publish({ me }: { me: Profile }) {
   return (
     <main className="editor-page">
       <span className="eyebrow">GUARDA ESTE MOMENTO</span>
-      <h1>Una foto. Mil historias.</h1>
-      <p>¿Qué está pasando hoy en tu mundo?</p>
+      <h1>Una foto o un álbum entero.</h1>
+      <p>
+        Sube hasta 6 recuerdos en carrusel y aplica un filtro sutil antes de
+        compartir.
+      </p>
       <form onSubmit={submit} className={anonymous ? "form-anonymous" : ""}>
         <label className="upload-zone">
-          {preview ? (
-            <img src={preview} alt="Vista previa de la imagen seleccionada" />
+          {previews[safeActive] ? (
+            <img
+              src={previews[safeActive]}
+              alt="Vista previa de la imagen seleccionada"
+              style={{ filter: activeFilter.css }}
+            />
           ) : (
             <>
               <ImagePlus size={42} />
-              <strong>Elige un recuerdo de la academia</strong>
-              <span>JPEG, PNG o WebP · hasta 8 MB</span>
+              <strong>Elige de 1 a 6 recuerdos de la academia</strong>
+              <span>JPEG, PNG o WebP · hasta 8 MB por foto</span>
             </>
           )}
           <input
             type="file"
+            multiple
             accept="image/jpeg,image/png,image/webp"
-            aria-label="Seleccionar foto"
-            disabled={busy}
+            aria-label="Seleccionar fotos"
+            disabled={busy || files.length >= 6}
             onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) {
-                const err = validateImage(f);
-                if (err) {
-                  setError(err);
-                  return;
-                }
-                setError(undefined);
-                setFile(f);
-              }
+              addFiles(e.target.files);
+              e.target.value = "";
             }}
           />
         </label>
+
+        {previews.length > 0 && (
+          <>
+            <div className="publish-thumbs" aria-label="Fotos seleccionadas">
+              {previews.map((url, idx) => (
+                <div
+                  key={url}
+                  className={
+                    "publish-thumb " + (idx === safeActive ? "active" : "")
+                  }
+                  onClick={() => setActiveIdx(idx)}
+                >
+                  <img
+                    src={url}
+                    alt={`Foto ${idx + 1}`}
+                    style={{ filter: activeFilter.css }}
+                  />
+                  <button
+                    type="button"
+                    className="publish-thumb-remove"
+                    aria-label={`Quitar foto ${idx + 1}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      removeFile(idx);
+                    }}
+                  >
+                    <X size={12} />
+                  </button>
+                </div>
+              ))}
+            </div>
+            <div
+              className="filter-strip"
+              role="radiogroup"
+              aria-label="Filtro visual"
+            >
+              {photoFilters.map((flt) => (
+                <button
+                  key={flt.id}
+                  type="button"
+                  className={"chip " + (filterId === flt.id ? "active" : "")}
+                  onClick={() => setFilterId(flt.id)}
+                >
+                  <Wand2 size={12} /> {flt.label}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+
         <label>
           <span className="label-row">
             <span>Tu historia</span>
@@ -619,9 +738,13 @@ export function Publish({ me }: { me: Profile }) {
           para moderar.
         </p>
         <ErrorBox error={error} />
-        <button disabled={busy || !file}>
+        <button disabled={busy || !files.length}>
           <Camera size={18} />
-          {busy ? "Subiendo y verificando…" : "Compartir recuerdo"}
+          {busy
+            ? `Subiendo ${files.length > 1 ? `(${files.length} fotos)` : ""}…`
+            : files.length > 1
+              ? `Compartir álbum (${files.length} fotos)`
+              : "Compartir recuerdo"}
         </button>
       </form>
     </main>
@@ -688,7 +811,7 @@ export function ProfilePage({
   const { username } = useParams();
   const [edit, setEdit] = useState(false);
   const [selected, setSelected] = useState<Post>();
-  const [tab, setTab] = useState<"posts" | "saved">("posts");
+  const [tab, setTab] = useState<"posts" | "tagged" | "saved">("posts");
   const [followModal, setFollowModal] = useState<"followers" | "following" | null>(
     null,
   );
@@ -751,15 +874,38 @@ export function ProfilePage({
       (await result(
         db()
           .from("posts")
-          .select("*,profiles!posts_profile_id_fkey!inner(*)")
+          .select(
+            "*,profiles!posts_profile_id_fkey!inner(*),post_media(id,image_url,position)",
+          )
           .eq("profiles.username", username)
           .not("profile_id", "is", null)
+          .order("pinned_at", { ascending: false, nullsFirst: false })
           .order("created_at", { ascending: false })
           .order("id", { ascending: false })
           .limit(limit),
       )) as unknown as Post[],
     [username, limit],
   );
+  const taggedGrid = useLoad(async () => {
+    const targetId = info.data?.p.id;
+    if (!targetId) return [];
+    const rows = (await result(
+      db().rpc("get_tagged_post_ids", {
+        p_profile: targetId,
+        p_limit: 24,
+        p_offset: 0,
+      }),
+    )) as Array<{ post_id: string }>;
+    const ids = rows.map((r) => r.post_id);
+    if (!ids.length) return [];
+    const fetched = (await result(
+      db().from("posts").select(postSelect).in("id", ids),
+    )) as unknown as Post[];
+    const byId = new Map(fetched.map((item) => [item.id, item]));
+    return ids
+      .map((id) => byId.get(id))
+      .filter((item): item is Post => Boolean(item));
+  }, [info.data?.p.id]);
   const savedGrid = useLoad(async () => {
     if (username !== me.username) return [];
     const rows = (await result(
@@ -774,6 +920,31 @@ export function ProfilePage({
       .map((r) => r.posts)
       .filter((item): item is Post => Boolean(item));
   }, [username, me.username, me.id]);
+  const tileStats = useLoad(async () => {
+    const allIds = Array.from(
+      new Set([
+        ...(grid.data || []).map((x) => x.id),
+        ...(taggedGrid.data || []).map((x) => x.id),
+        ...(savedGrid.data || []).map((x) => x.id),
+      ]),
+    );
+    if (!allIds.length)
+      return { likes: new Map<string, number>(), comments: new Map<string, number>() };
+    const [likesRows, commentRows] = await Promise.all([
+      result(db().from("post_likes").select("post_id").in("post_id", allIds)) as Promise<
+        Array<{ post_id: string }>
+      >,
+      result(db().from("post_comments").select("post_id").in("post_id", allIds)) as Promise<
+        Array<{ post_id: string }>
+      >,
+    ]);
+    const likes = new Map<string, number>();
+    const comments = new Map<string, number>();
+    for (const r of likesRows) likes.set(r.post_id, (likes.get(r.post_id) || 0) + 1);
+    for (const r of commentRows)
+      comments.set(r.post_id, (comments.get(r.post_id) || 0) + 1);
+    return { likes, comments };
+  }, [grid.data, taggedGrid.data, savedGrid.data]);
   async function follow() {
     if (!info.data) return;
     setBusy(true);
@@ -1001,6 +1172,15 @@ export function ProfilePage({
         >
           <Camera size={16} /> Sus recuerdos
         </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "tagged"}
+          className={"tab-link " + (tab === "tagged" ? "active" : "")}
+          onClick={() => setTab("tagged")}
+        >
+          <AtSign size={16} /> Etiquetados
+        </button>
         {own && (
           <button
             type="button"
@@ -1025,19 +1205,51 @@ export function ProfilePage({
             <div className="photo-grid">
               {grid.data
                 .filter((post) => post.profile_id === p.id)
-                .map((post) => (
-                  <button
-                    key={post.id}
-                    onClick={() => setSelected(post)}
-                    aria-label={"Abrir publicación: " + post.caption.slice(0, 60)}
-                  >
-                    <img
-                      src={post.image_url}
-                      alt={post.caption || "Recuerdo de la academia"}
-                      loading="lazy"
-                    />
-                  </button>
-                ))}
+                .map((post) => {
+                  const imgs = getPostImages(post);
+                  const lCount = tileStats.data?.likes.get(post.id) || 0;
+                  const cCount = tileStats.data?.comments.get(post.id) || 0;
+                  return (
+                    <button
+                      key={post.id}
+                      className="grid-tile-btn"
+                      onClick={() => setSelected(post)}
+                      aria-label={
+                        "Abrir publicación: " + post.caption.slice(0, 60)
+                      }
+                    >
+                      <img
+                        src={post.image_url}
+                        alt={post.caption || "Recuerdo de la academia"}
+                        loading="lazy"
+                      />
+                      <span className="grid-tile-badges" aria-hidden="true">
+                        {post.pinned_at && (
+                          <span className="grid-tile-badge" title="Fijada">
+                            <Pin size={13} />
+                          </span>
+                        )}
+                        {imgs.length > 1 && (
+                          <span
+                            className="grid-tile-badge"
+                            title={`Álbum de ${imgs.length} fotos`}
+                          >
+                            <Layers size={13} />
+                          </span>
+                        )}
+                      </span>
+                      <span className="grid-tile-overlay" aria-hidden="true">
+                        <span>
+                          <Heart size={15} fill="currentColor" /> {lCount}
+                        </span>
+                        <span>
+                          <MessageCircle size={15} fill="currentColor" />{" "}
+                          {cCount}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
             </div>
           ) : (
             <Empty>Los recuerdos de este personaje aparecerán aquí.</Empty>
@@ -1051,6 +1263,55 @@ export function ProfilePage({
             </button>
           )}
         </>
+      ) : tab === "tagged" ? (
+        <>
+          <ErrorBox error={taggedGrid.error} />
+          {taggedGrid.loading ? (
+            <Loading />
+          ) : taggedGrid.data?.length ? (
+            <div className="photo-grid">
+              {taggedGrid.data.map((post) => {
+                const imgs = getPostImages(post);
+                const lCount = tileStats.data?.likes.get(post.id) || 0;
+                const cCount = tileStats.data?.comments.get(post.id) || 0;
+                return (
+                  <button
+                    key={post.id}
+                    className="grid-tile-btn"
+                    onClick={() => setSelected(post)}
+                    aria-label={"Abrir etiqueta: " + post.caption.slice(0, 60)}
+                  >
+                    <img
+                      src={post.image_url}
+                      alt={post.caption || "Recuerdo donde aparece mencionado"}
+                      loading="lazy"
+                    />
+                    {imgs.length > 1 && (
+                      <span className="grid-tile-badges" aria-hidden="true">
+                        <span className="grid-tile-badge">
+                          <Layers size={13} />
+                        </span>
+                      </span>
+                    )}
+                    <span className="grid-tile-overlay" aria-hidden="true">
+                      <span>
+                        <Heart size={15} fill="currentColor" /> {lCount}
+                      </span>
+                      <span>
+                        <MessageCircle size={15} fill="currentColor" /> {cCount}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <Empty>
+              Aún no hay recuerdos públicos donde se haya mencionado a @
+              {p.username}.
+            </Empty>
+          )}
+        </>
       ) : (
         <>
           <ErrorBox error={savedGrid.error} />
@@ -1058,19 +1319,40 @@ export function ProfilePage({
             <Loading />
           ) : savedGrid.data?.length ? (
             <div className="photo-grid">
-              {savedGrid.data.map((post) => (
-                <button
-                  key={post.id}
-                  onClick={() => setSelected(post)}
-                  aria-label={"Abrir guardado: " + post.caption.slice(0, 60)}
-                >
-                  <img
-                    src={post.image_url}
-                    alt={post.caption || "Recuerdo guardado"}
-                    loading="lazy"
-                  />
-                </button>
-              ))}
+              {savedGrid.data.map((post) => {
+                const imgs = getPostImages(post);
+                const lCount = tileStats.data?.likes.get(post.id) || 0;
+                const cCount = tileStats.data?.comments.get(post.id) || 0;
+                return (
+                  <button
+                    key={post.id}
+                    className="grid-tile-btn"
+                    onClick={() => setSelected(post)}
+                    aria-label={"Abrir guardado: " + post.caption.slice(0, 60)}
+                  >
+                    <img
+                      src={post.image_url}
+                      alt={post.caption || "Recuerdo guardado"}
+                      loading="lazy"
+                    />
+                    {imgs.length > 1 && (
+                      <span className="grid-tile-badges" aria-hidden="true">
+                        <span className="grid-tile-badge">
+                          <Layers size={13} />
+                        </span>
+                      </span>
+                    )}
+                    <span className="grid-tile-overlay" aria-hidden="true">
+                      <span>
+                        <Heart size={15} fill="currentColor" /> {lCount}
+                      </span>
+                      <span>
+                        <MessageCircle size={15} fill="currentColor" /> {cCount}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           ) : (
             <Empty>

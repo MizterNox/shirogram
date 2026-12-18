@@ -45,6 +45,11 @@ export type Profile = {
   accepted_ic_rules: boolean;
   rules_version: string | null;
 };
+export type PostMediaItem = {
+  id: string;
+  image_url: string;
+  position: number;
+};
 export type Post = {
   id: string;
   profile_id: string | null;
@@ -55,8 +60,43 @@ export type Post = {
   is_anonymous: boolean;
   created_at: string;
   updated_at?: string | null;
+  pinned_at?: string | null;
   profiles: Profile | null;
+  post_media?: PostMediaItem[];
 };
+export function getPostImages(post: Pick<Post, "image_url" | "post_media">) {
+  const extras = (post.post_media || [])
+    .slice()
+    .sort((a, b) => a.position - b.position)
+    .map((m) => m.image_url)
+    .filter(Boolean);
+  if (extras.length > 0) return extras;
+  return post.image_url ? [post.image_url] : [];
+}
+export const photoFilters = [
+  { id: "original", label: "Original", css: "none" },
+  {
+    id: "shirogane",
+    label: "Shirogane",
+    css: "brightness(1.04) contrast(1.06) saturate(1.12)",
+  },
+  {
+    id: "lavender",
+    label: "Lavanda",
+    css: "brightness(1.02) contrast(1.05) saturate(1.1) hue-rotate(-10deg)",
+  },
+  {
+    id: "sunset",
+    label: "Atardecer",
+    css: "contrast(1.06) saturate(1.2) sepia(0.2)",
+  },
+  {
+    id: "mono",
+    label: "Clásico B&N",
+    css: "grayscale(1) contrast(1.12)",
+  },
+] as const;
+export type PhotoFilterId = (typeof photoFilters)[number]["id"];
 export type ThemeMode = "light" | "night";
 export function postSharePath(postId: string) {
   return "/p/" + encodeURIComponent(postId);
