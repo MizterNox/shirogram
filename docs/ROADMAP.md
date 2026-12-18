@@ -18,8 +18,10 @@ Documento maestro de fases acordadas con el cliente y seguimiento de validacione
 | **Fase 7 — Vida Escolar Interactiva: Clubes, Eventos y News 2.0** | ✅ Completada y validada en producción | **100%** (4/4) |
 | **Fase 8 — Centro Staff Pro, PWA Móvil y Cierre de Producción** | ✅ Completada y validada en producción | **100%** (3/3) |
 | **Fase 9 — Pulido Visual Móvil/Noche + Instagram Core** | ✅ Completada y validada en producción | **100%** (4/4) |
-| **Fase 10 — Experiencia Roleplay Avanzada (Notes, Highlights y Vínculos IC)** | 🚀 Desplegada en producción *(cierre global)* | **100%** (4/4) |
-| **Avance global del proyecto** | ✅ 10 fases completadas | **100%** (44/44) |
+| **Fase 10 — Experiencia Roleplay Avanzada (Notes, Highlights y Vínculos IC)** | ✅ Completada y validada en producción | **100%** (4/4) |
+| **Fase 11 — Arquitectura Modular, Tipado Estricto, Rendimiento y Optimistic UI** | 🚀 Desplegada en producción *(pendiente validación del usuario)* | **100%** (5/5) |
+| **Fase 12 — Validación/Sanitización, Rate Limiting, Accesibilidad WCAG y Notificaciones** | ⏳ Planificada | **0%** (0/4) |
+| **Avance global del proyecto** | 🚧 En evolución (Fases 1–11 completadas) | **92%** (49/53) |
 
 ---
 
@@ -177,7 +179,7 @@ Documento maestro de fases acordadas con el cliente y seguimiento de validacione
 ---
 
 ## Fase 10 — Experiencia Roleplay Avanzada (Notes, Highlights y Vínculos IC) (100%)
-**Estado:** 🚀 Migración aplicada en Supabase hospedado y desplegada en `https://shirogram.pages.dev` *(cierre global al 100%)*
+**Estado:** ✅ Completada, desplegada y validada en producción (`https://shirogram.pages.dev`)
 
 - [x] **ShiroNotes (24 h) + Ubicación/Estado IC en el campus:** notas breves encima de Direct y estado actual editable del personaje.
 - [x] **Historias Destacadas (Highlights) y Amigos Cercanos:** colecciones permanentes de historias en el perfil y círculo privado para Stories.
@@ -189,3 +191,24 @@ Documento maestro de fases acordadas con el cliente y seguimiento de validacione
 - **Amigos Cercanos e Historias Destacadas:** círculo privado gestionable por el dueño para publicar Stories exclusivas (con anillo verde/celeste) y opción de guardar historias públicas en colecciones permanentes (**Highlights**) visibles bajo la biografía del perfil, protegiendo sus imágenes de la expiración de 24 h en R2.
 - **Portada personalizable y Vínculos IC mutuos:** banner panorámico seguro vía R2 en cada perfil y sistema de relaciones roleadas (*Mejor amigo/a, Rival IC, Pareja IC, Compañero de club, Hermano/a IC*) con solicitud y confirmación mutua entre ambos personajes.
 - **Insights privados del personaje:** pestaña exclusiva del dueño en su perfil con métricas agregadas (*Publicaciones, Me gusta, Comentarios, Veces guardado, Vistas en Stories*) y tarjeta de su recuerdo más destacado.
+
+---
+
+## Fase 11 — Arquitectura Modular, Tipado Estricto, Rendimiento y Optimistic UI (100%)
+**Estado:** 🚀 Desplegada en `https://shirogram.pages.dev` *(pendiente validación final del usuario)*
+
+- [x] **Tipado estricto real (TypeScript):** `src/lib/database.types.ts` generado desde Supabase, `createClient<Database>()`, reducción de casts inseguros y `tsconfig.json` endurecido (`noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`).
+- [x] **Modularización (`services/` + `hooks/` + `common/`):** `src/services/postsService.ts`, `src/hooks/useDebounce.ts`, `src/hooks/useInfiniteScroll.ts` y `src/components/common/Modal.tsx` reutilizable con *focus-trap*.
+- [x] **Lazy Loading y paginación infinita:** `React.lazy` + `<Suspense>` en rutas secundarias y `useInfiniteScroll` (`IntersectionObserver`) en Feed y Explorar.
+- [x] **Optimización de renderizado y batching:** `React.memo` en `PostCard`, callbacks estables (`useCallback`) y carga en lote de likes/comentarios/guardados por página en vez de N+1 consultas por tarjeta.
+- [x] **Optimistic UI con rollback automático:** actualización inmediata y reversión segura en Me gusta (posts y comentarios), Guardados, Seguir, RSVP de eventos y reacciones en News.
+
+---
+
+## Fase 12 — Validación/Sanitización, Rate Limiting, Accesibilidad WCAG y Notificaciones (0%)
+**Estado:** ⏳ Planificada
+
+- [ ] **Validación y sanitización centralizada:** módulo `src/lib/validation.ts` con limpieza de caracteres de control/zero-width, validadores tipados y pruebas unitarias + *debounce* en buscadores.
+- [ ] **Rate Limiting en servidor (PostgreSQL + RLS) y cliente:** tabla privada `private.action_rate_limits` y función `private.enforce_rate_limit()` aplicada a acciones críticas con pruebas PGlite.
+- [ ] **Accesibilidad estándar (WCAG / ARIA):** `SkipLink`, `Modal` con *focus-trap* y restauración de foco, navegación por teclado en pestañas, `aria-busy` y verificación de contraste.
+- [ ] **Motor de notificaciones en tiempo real:** canal consolidado por sesión con toasts interactivos que navegan al origen (sin romper anonimato) y soporte opcional de Web Notifications API.

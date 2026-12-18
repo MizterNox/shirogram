@@ -461,11 +461,11 @@ function StoryComposer({
       await result(
         db().rpc("create_story", {
           p_kind: kind,
-          p_media: mediaId,
+          p_media: mediaId ?? undefined,
           p_caption: caption,
           p_bg: bg,
-          p_question: kind === "poll" ? question : null,
-          p_options: cleanOpts,
+          p_question: kind === "poll" ? question : undefined,
+          p_options: cleanOpts ?? undefined,
           p_audience: audience,
         }),
       );
@@ -845,7 +845,7 @@ function StoryViewer({
         db().rpc("send_direct_message", {
           p_conversation: cid,
           p_content: (prefix + text).slice(0, 1000),
-          p_media: null,
+          p_media: undefined,
         }),
       );
       setReplyText("");

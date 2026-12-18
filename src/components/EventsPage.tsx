@@ -123,7 +123,7 @@ export default function EventsPage({ me }: { me: Profile }) {
           p_location: String(f.get("location") || "").trim(),
           p_starts_at: iso,
           p_category: String(f.get("category") || "academia"),
-          p_group_id: groupId,
+          p_group_id: groupId ?? undefined,
         }),
       );
       setCreating(false);
@@ -137,6 +137,23 @@ export default function EventsPage({ me }: { me: Profile }) {
   }
 
   async function toggleRsvp(ev: EventWithRsvps) {
+    const snapshot = data.data;
+    if (snapshot) {
+      data.setData({
+        ...snapshot,
+        events: snapshot.events.map((item) => {
+          if (item.id !== ev.id) return item;
+          const nextAttending = !item.attending;
+          return {
+            ...item,
+            attending: nextAttending,
+            attendees: nextAttending
+              ? [me, ...item.attendees.filter((a) => a.id !== me.id)]
+              : item.attendees.filter((a) => a.id !== me.id),
+          };
+        }),
+      });
+    }
     setBusy(true);
     setError(undefined);
     try {
@@ -157,8 +174,8 @@ export default function EventsPage({ me }: { me: Profile }) {
         );
         showToast("Asistencia IC confirmada.");
       }
-      data.reload();
     } catch (err) {
+      if (snapshot) data.setData(snapshot);
       setError(err);
     } finally {
       setBusy(false);

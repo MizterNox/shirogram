@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import {
   Link,
   NavLink,
@@ -56,11 +56,11 @@ import {
   Publish,
   Staff,
 } from "./pages";
-import DirectPage from "./components/DirectPage";
-import NewsPage from "./components/NewsPage";
-import YearbookPage from "./components/YearbookPage";
-import ClubsPage from "./components/ClubsPage";
-import EventsPage from "./components/EventsPage";
+const DirectPage = lazy(() => import("./components/DirectPage"));
+const NewsPage = lazy(() => import("./components/NewsPage"));
+const YearbookPage = lazy(() => import("./components/YearbookPage"));
+const ClubsPage = lazy(() => import("./components/ClubsPage"));
+const EventsPage = lazy(() => import("./components/EventsPage"));
 export default function App() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -519,62 +519,64 @@ export default function App() {
             </div>
           </div>
         )}
-        <Routes>
-          <Route path="/" element={<Feed me={profile} />} />
-          <Route path="/p/:postId" element={<PostDetailPage me={profile} />} />
-          <Route path="/explore" element={<Explore me={profile} />} />
-          <Route path="/publish" element={<Publish me={profile} />} />
-          <Route
-            path="/direct"
-            element={<DirectPage me={profile} onRead={refreshUnread} />}
-          />
-          <Route
-            path="/direct/:conversationId"
-            element={<DirectPage me={profile} onRead={refreshUnread} />}
-          />
-          <Route path="/news" element={<NewsPage me={profile} />} />
-          <Route path="/news/:articleId" element={<NewsPage me={profile} />} />
-          <Route path="/yearbook" element={<YearbookPage me={profile} />} />
-          <Route
-            path="/clubs"
-            element={<ClubsPage me={profile} refresh={refresh} />}
-          />
-          <Route path="/events" element={<EventsPage me={profile} />} />
-          <Route
-            path="/activity"
-            element={<Activity me={profile} onRead={refreshUnread} />}
-          />
-          <Route
-            path="/u/:username"
-            element={
-              <ProfilePage
-                me={profile}
-                refresh={refresh}
-                onSignOut={handleSignOut}
-                signingOut={signingOut}
-              />
-            }
-          />
-          <Route
-            path="/staff"
-            element={
-              profile.role === "staff" ? (
-                <Staff />
-              ) : (
-                <p className="error">Acceso exclusivo para staff.</p>
-              )
-            }
-          />
-          <Route path="/auth/callback" element={<RedirectHome />} />
-          <Route
-            path="*"
-            element={
-              <div className="empty">
-                Esta página no existe. <Link to="/">Volver al inicio</Link>
-              </div>
-            }
-          />
-        </Routes>
+        <Suspense fallback={<Loading />}>
+          <Routes>
+            <Route path="/" element={<Feed me={profile} />} />
+            <Route path="/p/:postId" element={<PostDetailPage me={profile} />} />
+            <Route path="/explore" element={<Explore me={profile} />} />
+            <Route path="/publish" element={<Publish me={profile} />} />
+            <Route
+              path="/direct"
+              element={<DirectPage me={profile} onRead={refreshUnread} />}
+            />
+            <Route
+              path="/direct/:conversationId"
+              element={<DirectPage me={profile} onRead={refreshUnread} />}
+            />
+            <Route path="/news" element={<NewsPage me={profile} />} />
+            <Route path="/news/:articleId" element={<NewsPage me={profile} />} />
+            <Route path="/yearbook" element={<YearbookPage me={profile} />} />
+            <Route
+              path="/clubs"
+              element={<ClubsPage me={profile} refresh={refresh} />}
+            />
+            <Route path="/events" element={<EventsPage me={profile} />} />
+            <Route
+              path="/activity"
+              element={<Activity me={profile} onRead={refreshUnread} />}
+            />
+            <Route
+              path="/u/:username"
+              element={
+                <ProfilePage
+                  me={profile}
+                  refresh={refresh}
+                  onSignOut={handleSignOut}
+                  signingOut={signingOut}
+                />
+              }
+            />
+            <Route
+              path="/staff"
+              element={
+                profile.role === "staff" ? (
+                  <Staff />
+                ) : (
+                  <p className="error">Acceso exclusivo para staff.</p>
+                )
+              }
+            />
+            <Route path="/auth/callback" element={<RedirectHome />} />
+            <Route
+              path="*"
+              element={
+                <div className="empty">
+                  Esta página no existe. <Link to="/">Volver al inicio</Link>
+                </div>
+              }
+            />
+          </Routes>
+        </Suspense>
       </div>
       <nav className="mobile-nav" aria-label="Navegación móvil">
         {nav.map(({ to, label, icon: Icon, badge }) => (
@@ -726,10 +728,10 @@ function Onboarding({
     try {
       await result(
         db().rpc("complete_onboarding", {
-          p_username: String(f.get("username")).toLowerCase(),
-          p_name: f.get("name"),
+          p_username: String(f.get("username") || "").toLowerCase(),
+          p_name: String(f.get("name") || ""),
           p_age: Number(f.get("age")),
-          p_course: f.get("course"),
+          p_course: String(f.get("course") || ""),
           p_accept: accept,
           p_rules_version: RULES_VERSION,
         }),

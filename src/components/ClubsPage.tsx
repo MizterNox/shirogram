@@ -161,14 +161,14 @@ export default function ClubsPage({
     try {
       await result(
         db().rpc("save_academy_group", {
-          p_id: null,
+          p_id: undefined,
           p_slug: String(f.get("slug") || "").trim(),
           p_name: String(f.get("name") || "").trim(),
           p_kind: String(f.get("kind") || "club"),
           p_description: String(f.get("description") || "").trim(),
           p_hashtag: String(f.get("hashtag") || "").trim(),
           p_meeting_info: String(f.get("meeting_info") || "").trim(),
-          p_leader: null,
+          p_leader: undefined,
         }),
       );
       setCreating(false);

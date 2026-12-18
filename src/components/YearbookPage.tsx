@@ -5,14 +5,12 @@ import {
   Trophy,
   Award,
   Camera,
-  Sparkles,
-  Heart,
-  Crown,
-  Newspaper,
   ImagePlus,
   Archive,
   CheckCircle2,
 } from "lucide-react";
+import { BadgeIcon } from "./common/BadgeIcon";
+export { BadgeIcon };
 import { db, result, uploadImage } from "../lib/supabase";
 import {
   timeAgo,
@@ -33,23 +31,6 @@ import {
   Name,
   useLoad,
 } from "./ui";
-
-export function BadgeIcon({ icon }: { icon: ProfileBadge["icon"] }) {
-  switch (icon) {
-    case "camera":
-      return <Camera size={13} />;
-    case "newspaper":
-      return <Newspaper size={13} />;
-    case "sparkles":
-      return <Sparkles size={13} />;
-    case "heart":
-      return <Heart size={13} />;
-    case "crown":
-      return <Crown size={13} />;
-    default:
-      return <Award size={13} />;
-  }
-}
 
 export default function YearbookPage({ me }: { me: Profile }) {
   const [tab, setTab] = useState<"gallery" | "contests" | "badges">("gallery");

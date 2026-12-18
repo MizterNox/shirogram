@@ -453,10 +453,27 @@ function NewsEngagement({
   }, [articleId]);
 
   async function react(kind: NewsReactionKind) {
-    setBusy(true);
+    const snapshot = reactions.data;
+    if (snapshot) {
+      const nextCounts = { ...snapshot.counts };
+      let nextMine: NewsReactionKind | null = kind;
+      if (snapshot.mine === kind) {
+        nextCounts[kind] = Math.max(0, nextCounts[kind] - 1);
+        nextMine = null;
+      } else {
+        if (snapshot.mine) {
+          nextCounts[snapshot.mine] = Math.max(
+            0,
+            nextCounts[snapshot.mine] - 1,
+          );
+        }
+        nextCounts[kind] = (nextCounts[kind] || 0) + 1;
+      }
+      reactions.setData({ counts: nextCounts, mine: nextMine });
+    }
     setError(undefined);
     try {
-      if (reactions.data?.mine === kind) {
+      if (snapshot?.mine === kind) {
         await result(
           db()
             .from("news_reactions")
@@ -464,7 +481,7 @@ function NewsEngagement({
             .eq("article_id", articleId)
             .eq("profile_id", me.id),
         );
-      } else if (reactions.data?.mine) {
+      } else if (snapshot?.mine) {
         await result(
           db()
             .from("news_reactions")
@@ -479,11 +496,9 @@ function NewsEngagement({
             .insert({ article_id: articleId, profile_id: me.id, kind }),
         );
       }
-      reactions.reload();
     } catch (e) {
+      if (snapshot) reactions.setData(snapshot);
       setError(e);
-    } finally {
-      setBusy(false);
     }
   }
 
@@ -629,7 +644,7 @@ function NewsComposer({ onPublished }: { onPublished: () => void }) {
           p_summary: String(f.get("summary") || "").trim(),
           p_body: String(f.get("body") || "").trim(),
           p_section: String(f.get("section") || "academia"),
-          p_media: mediaId,
+          p_media: mediaId ?? undefined,
           p_featured: f.get("featured") === "on",
         }),
       );

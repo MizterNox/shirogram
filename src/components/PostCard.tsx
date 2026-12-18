@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Heart,
@@ -28,6 +28,10 @@ import {
   type Post,
   type Profile,
 } from "../lib/domain";
+import {
+  fetchPostStatsSingle,
+  type PostStats,
+} from "../services/postsService";
 import {
   Avatar,
   Name,
@@ -74,9 +78,17 @@ function RichText({ text }: { text: string }) {
   );
 }
 
-export default function PostCard({
+const emptyStats: PostStats = {
+  count: 0,
+  liked: false,
+  comments: 0,
+  saved: false,
+};
+
+function PostCardImpl({
   post,
   me,
+  initialStats,
   defaultShowComments = false,
   onUpdated,
   onDeleted,
@@ -84,12 +96,15 @@ export default function PostCard({
 }: {
   post: Post;
   me: Profile;
+  initialStats?: PostStats;
   defaultShowComments?: boolean;
   onUpdated?: (post: Post) => void;
   onDeleted?: (postId: string) => void;
   onBookmarkChange?: (postId: string, saved: boolean) => void;
 }) {
   const [localPost, setLocalPost] = useState<Post>(post);
+  const [stats, setStats] = useState<PostStats>(initialStats ?? emptyStats);
+  const [statsLoading, setStatsLoading] = useState(!initialStats);
   const [slideIdx, setSlideIdx] = useState(0);
   const [showComments, setShowComments] = useState(defaultShowComments);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -112,6 +127,29 @@ export default function PostCard({
     setSlideIdx(0);
   }, [post]);
 
+  useEffect(() => {
+    if (initialStats) {
+      setStats(initialStats);
+      setStatsLoading(false);
+      return;
+    }
+    let active = true;
+    setStatsLoading(true);
+    fetchPostStatsSingle(post.id, me.id)
+      .then((next) => {
+        if (active) setStats(next);
+      })
+      .catch((e) => {
+        if (active) setError(e);
+      })
+      .finally(() => {
+        if (active) setStatsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [post.id, me.id, initialStats]);
+
   const images = getPostImages(localPost);
   const safeSlide = Math.min(slideIdx, Math.max(0, images.length - 1));
   const currentImage = images[safeSlide] || localPost.image_url;
@@ -122,72 +160,24 @@ export default function PostCard({
     setTimeout(() => setToast(""), 2400);
   }
 
-  const stats = useLoad(async () => {
-    const [likesRes, mineLikes, commentsRes, mineSave] = await Promise.all([
-      db()
-        .from("post_likes")
-        .select("*", { count: "exact", head: true })
-        .eq("post_id", post.id),
-      result(
-        db()
-          .from("post_likes")
-          .select("profile_id")
-          .eq("post_id", post.id)
-          .eq("profile_id", me.id),
-      ),
-      db()
-        .from("post_comments")
-        .select("*", { count: "exact", head: true })
-        .eq("post_id", post.id),
-      result(
-        db()
-          .from("post_bookmarks")
-          .select("post_id")
-          .eq("post_id", post.id)
-          .eq("profile_id", me.id),
-      ),
-    ]);
-    if (likesRes.error) throw likesRes.error;
-    if (commentsRes.error) throw commentsRes.error;
-    return {
-      count: likesRes.count || 0,
-      liked: mineLikes.length > 0,
-      comments: commentsRes.count || 0,
-      saved: mineSave.length > 0,
-    };
-  }, [post.id, me.id]);
-
-  useEffect(() => {
-    const channel = db()
-      .channel("likes-" + post.id)
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "post_likes",
-          filter: "post_id=eq." + post.id,
-        },
-        () => stats.reload(),
-      )
-      .on(
-        "postgres_changes",
-        { event: "DELETE", schema: "public", table: "post_likes" },
-        () => stats.reload(),
-      )
-      .subscribe();
-    return () => {
-      void db().removeChannel(channel);
-    };
-  }, [post.id]);
-
   async function like(onlyAdd = false) {
-    if (busy || stats.loading) return;
-    if (onlyAdd && stats.data?.liked) return;
+    if (busy || statsLoading) return;
+    if (onlyAdd && stats.liked) return;
+    const prev = stats;
+    const nextLiked = !prev.liked;
+    setStats({
+      ...prev,
+      liked: nextLiked,
+      count: Math.max(0, prev.count + (nextLiked ? 1 : -1)),
+    });
+    if (nextLiked) {
+      setPopLike(true);
+      setTimeout(() => setPopLike(false), 380);
+    }
     setBusy(true);
     setError(undefined);
     try {
-      if (stats.data?.liked) {
+      if (!nextLiked) {
         await result(
           db()
             .from("post_likes")
@@ -196,16 +186,14 @@ export default function PostCard({
             .eq("profile_id", me.id),
         );
       } else {
-        setPopLike(true);
-        setTimeout(() => setPopLike(false), 380);
         await result(
           db()
             .from("post_likes")
             .insert({ post_id: post.id, profile_id: me.id }),
         );
       }
-      stats.reload();
     } catch (e) {
+      setStats(prev);
       setError(e);
     } finally {
       setBusy(false);
@@ -215,16 +203,18 @@ export default function PostCard({
   function handleDoubleTapLike() {
     setBurstHeart(true);
     setTimeout(() => setBurstHeart(false), 620);
-    if (!stats.data?.liked) void like(true);
+    if (!stats.liked) void like(true);
   }
 
   async function toggleBookmark() {
-    if (busy || stats.loading) return;
-    const currentlySaved = Boolean(stats.data?.saved);
+    if (busy || statsLoading) return;
+    const prev = stats;
+    const nextSaved = !prev.saved;
+    setStats({ ...prev, saved: nextSaved });
     setBusy(true);
     setError(undefined);
     try {
-      if (currentlySaved) {
+      if (!nextSaved) {
         await result(
           db()
             .from("post_bookmarks")
@@ -243,8 +233,8 @@ export default function PostCard({
         showToast("Recuerdo guardado en tu perfil.");
         onBookmarkChange?.(post.id, true);
       }
-      stats.reload();
     } catch (e) {
+      setStats(prev);
       setError(e);
     } finally {
       setBusy(false);
@@ -280,6 +270,8 @@ export default function PostCard({
   async function sendReport(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
+    const reason = String(f.get("reason") || "").trim();
+    if (!reason) return;
     setBusy(true);
     setError(undefined);
     try {
@@ -289,7 +281,7 @@ export default function PostCard({
           .insert({
             reporter_id: me.id,
             post_id: post.id,
-            reason: f.get("reason"),
+            reason,
           }),
       );
       setSent(true);
@@ -487,15 +479,15 @@ export default function PostCard({
             type="button"
             className={
               "icon-button " +
-              (stats.data?.liked ? "liked " : "") +
+              (stats.liked ? "liked " : "") +
               (popLike ? "like-pop" : "")
             }
-            disabled={busy || stats.loading}
+            disabled={busy || statsLoading}
             onClick={() => void like(false)}
-            aria-label={stats.data?.liked ? "Quitar me gusta" : "Me gusta"}
-            aria-pressed={!!stats.data?.liked}
+            aria-label={stats.liked ? "Quitar me gusta" : "Me gusta"}
+            aria-pressed={stats.liked}
           >
-            <Heart fill={stats.data?.liked ? "currentColor" : "none"} />
+            <Heart fill={stats.liked ? "currentColor" : "none"} />
           </button>
           <button
             type="button"
@@ -505,8 +497,8 @@ export default function PostCard({
             aria-expanded={showComments}
           >
             <MessageCircle />
-            {!!stats.data?.comments && (
-              <span className="action-count">{stats.data.comments}</span>
+            {stats.comments > 0 && (
+              <span className="action-count">{stats.comments}</span>
             )}
           </button>
           <button
@@ -523,25 +515,25 @@ export default function PostCard({
           </button>
           <button
             type="button"
-            className={"icon-button " + (stats.data?.saved ? "saved" : "")}
-            disabled={busy || stats.loading}
+            className={"icon-button " + (stats.saved ? "saved" : "")}
+            disabled={busy || statsLoading}
             onClick={() => void toggleBookmark()}
             aria-label={
-              stats.data?.saved ? "Quitar de guardados" : "Guardar recuerdo"
+              stats.saved ? "Quitar de guardados" : "Guardar recuerdo"
             }
-            aria-pressed={!!stats.data?.saved}
+            aria-pressed={stats.saved}
           >
-            <Bookmark fill={stats.data?.saved ? "currentColor" : "none"} />
+            <Bookmark fill={stats.saved ? "currentColor" : "none"} />
           </button>
           <span className="category">{categoryLabels[localPost.category]}</span>
         </div>
 
         <strong className="like-count">
-          {stats.loading
+          {statsLoading
             ? "Cargando me gusta…"
-            : stats.data?.count === 1
+            : stats.count === 1
               ? "1 me gusta"
-              : `${stats.data?.count ?? 0} me gusta`}
+              : `${stats.count} me gusta`}
         </strong>
 
         <p className="caption">
@@ -555,8 +547,8 @@ export default function PostCard({
         >
           {showComments
             ? "Ocultar comentarios"
-            : stats.data?.comments
-              ? `Ver conversación (${stats.data.comments})`
+            : stats.comments > 0
+              ? `Ver conversación (${stats.comments})`
               : "Ver conversación"}
         </button>
 
@@ -565,7 +557,7 @@ export default function PostCard({
             Reporte enviado al staff.
           </p>
         )}
-        <ErrorBox error={error || stats.error} />
+        <ErrorBox error={error} />
 
         {menuOpen && isOwner && (
           <div className="post-owner-menu">
@@ -691,7 +683,12 @@ export default function PostCard({
           <Comments
             postId={post.id}
             me={me}
-            onChanged={() => stats.reload()}
+            onCountDelta={(delta) =>
+              setStats((prev) => ({
+                ...prev,
+                comments: Math.max(0, prev.comments + delta),
+              }))
+            }
           />
         )}
       </div>
@@ -708,6 +705,9 @@ export default function PostCard({
   );
 }
 
+const PostCard = memo(PostCardImpl);
+export default PostCard;
+
 type CommentRow = {
   id: string;
   post_id: string;
@@ -721,11 +721,11 @@ type CommentRow = {
 function Comments({
   postId,
   me,
-  onChanged,
+  onCountDelta,
 }: {
   postId: string;
   me: Profile;
-  onChanged: () => void;
+  onCountDelta: (delta: number) => void;
 }) {
   const comments = useLoad(async () => {
     const rows = (await result(
@@ -738,12 +738,12 @@ function Comments({
     )) as unknown as CommentRow[];
     const ids = rows.map((r) => r.id);
     const likes = ids.length
-      ? ((await result(
+      ? await result(
           db()
             .from("comment_likes")
             .select("comment_id,profile_id")
             .in("comment_id", ids),
-        )) as Array<{ comment_id: string; profile_id: string }>)
+        )
       : [];
     const likeCounts = new Map<string, number>();
     const likedSet = new Set<string>();
@@ -781,8 +781,8 @@ function Comments({
       );
       setDraft("");
       setReplyTo(null);
+      onCountDelta(1);
       comments.reload();
-      onChanged();
     } catch (e) {
       setError(e);
     } finally {
@@ -795,8 +795,8 @@ function Comments({
     setError(undefined);
     try {
       await result(db().from("post_comments").delete().eq("id", id));
+      onCountDelta(-1);
       comments.reload();
-      onChanged();
     } catch (e) {
       setError(e);
     } finally {
@@ -805,7 +805,24 @@ function Comments({
   }
 
   async function toggleCommentLike(commentId: string, currentlyLiked: boolean) {
-    setBusy(true);
+    const snapshot = comments.data;
+    if (snapshot) {
+      const nextCounts = new Map(snapshot.likeCounts);
+      const nextLiked = new Set(snapshot.likedSet);
+      const prevCount = nextCounts.get(commentId) || 0;
+      if (currentlyLiked) {
+        nextLiked.delete(commentId);
+        nextCounts.set(commentId, Math.max(0, prevCount - 1));
+      } else {
+        nextLiked.add(commentId);
+        nextCounts.set(commentId, prevCount + 1);
+      }
+      comments.setData({
+        ...snapshot,
+        likeCounts: nextCounts,
+        likedSet: nextLiked,
+      });
+    }
     setError(undefined);
     try {
       if (currentlyLiked) {
@@ -823,11 +840,9 @@ function Comments({
             .insert({ comment_id: commentId, profile_id: me.id }),
         );
       }
-      comments.reload();
     } catch (e) {
+      if (snapshot) comments.setData(snapshot);
       setError(e);
-    } finally {
-      setBusy(false);
     }
   }
 
@@ -861,7 +876,6 @@ function Comments({
               <button
                 type="button"
                 className={"comment-like-btn " + (liked ? "liked" : "")}
-                disabled={busy}
                 aria-pressed={liked}
                 aria-label={liked ? "Quitar me gusta" : "Me gusta"}
                 onClick={() => void toggleCommentLike(c.id, liked)}

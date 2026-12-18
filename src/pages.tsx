@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   Camera,
@@ -75,9 +75,15 @@ import {
   HighlightsStrip,
   InsightsPanel,
 } from "./components/ProfileExtras";
-import { BadgeIcon } from "./components/YearbookPage";
-const postSelect =
-  "*,profiles!posts_profile_id_fkey(*),post_media(id,image_url,position)";
+import { BadgeIcon } from "./components/common/BadgeIcon";
+import { useInfiniteScroll } from "./hooks/useInfiniteScroll";
+import { useDebounce } from "./hooks/useDebounce";
+import {
+  fetchPostsByIds,
+  fetchPostStatsBatch,
+  postSelect,
+  type PostStats,
+} from "./services/postsService";
 export function Feed({
   me,
   category = "",
@@ -94,6 +100,9 @@ export function Feed({
   embedded?: boolean;
 }) {
   const [posts, setPosts] = useState<Post[]>([]);
+  const [statsMap, setStatsMap] = useState<Map<string, PostStats>>(
+    () => new Map(),
+  );
   const [feedScope, setFeedScope] = useState<"recent" | "following">("recent");
   const [loading, setLoading] = useState(true);
   const [more, setMore] = useState(true);
@@ -101,6 +110,14 @@ export function Feed({
   const lock = useRef(false);
   const generation = useRef(0);
   const cleanTag = normalizeHashtag(hashtag);
+  const handlePostUpdated = useCallback((updated: Post) => {
+    setPosts((prev) =>
+      prev.map((item) => (item.id === updated.id ? updated : item)),
+    );
+  }, []);
+  const handlePostDeleted = useCallback((deletedId: string) => {
+    setPosts((prev) => prev.filter((item) => item.id !== deletedId));
+  }, []);
   async function load(reset = false) {
     if (lock.current && !reset) return;
     lock.current = true;
@@ -111,42 +128,24 @@ export function Feed({
       let rows: Post[] = [];
       if (!embedded && feedScope === "following" && !profileId) {
         const offset = reset ? 0 : posts.length;
-        const ranked = (await result(
+        const ranked = await result(
           db().rpc("get_following_post_ids", {
             p_limit: 12,
             p_offset: offset,
           }),
-        )) as Array<{ post_id: string }>;
-        const ids = ranked.map((r) => r.post_id);
-        if (ids.length) {
-          const fetched = (await result(
-            db().from("posts").select(postSelect).in("id", ids),
-          )) as unknown as Post[];
-          const byId = new Map(fetched.map((item) => [item.id, item]));
-          rows = ids
-            .map((id) => byId.get(id))
-            .filter((item): item is Post => Boolean(item));
-        }
+        );
+        rows = await fetchPostsByIds(ranked.map((r) => r.post_id));
       } else if (sort === "popular" && !profileId) {
         const offset = reset ? 0 : posts.length;
-        const ranked = (await result(
+        const ranked = await result(
           db().rpc("get_popular_post_ids", {
-            p_category: category || null,
-            p_hashtag: cleanTag || null,
+            p_category: category || undefined,
+            p_hashtag: cleanTag || undefined,
             p_limit: 12,
             p_offset: offset,
           }),
-        )) as Array<{ post_id: string }>;
-        const ids = ranked.map((r) => r.post_id);
-        if (ids.length) {
-          const fetched = (await result(
-            db().from("posts").select(postSelect).in("id", ids),
-          )) as unknown as Post[];
-          const byId = new Map(fetched.map((item) => [item.id, item]));
-          rows = ids
-            .map((id) => byId.get(id))
-            .filter((item): item is Post => Boolean(item));
-        }
+        );
+        rows = await fetchPostsByIds(ranked.map((r) => r.post_id));
       } else {
         let q = db()
           .from("posts")
@@ -170,8 +169,17 @@ export function Feed({
           );
         rows = (await result(q)) as unknown as Post[];
       }
+      const batchStats = await fetchPostStatsBatch(
+        rows.map((r) => r.id),
+        me.id,
+      );
       if (gen === generation.current) {
         setPosts((p) => (reset ? rows : [...p, ...rows]));
+        setStatsMap((prev) => {
+          const next = reset ? new Map<string, PostStats>() : new Map(prev);
+          batchStats.forEach((v, k) => next.set(k, v));
+          return next;
+        });
         setMore(rows.length === 12);
       }
     } catch (e) {
@@ -183,6 +191,11 @@ export function Feed({
       }
     }
   }
+  const sentinelRef = useInfiniteScroll({
+    hasMore: more && !error,
+    loading,
+    onLoadMore: () => void load(false),
+  });
   useEffect(() => {
     void load(true);
     return () => {
@@ -237,14 +250,9 @@ export function Feed({
             key={p.id}
             post={p}
             me={me}
-            onUpdated={(updated) =>
-              setPosts((prev) =>
-                prev.map((item) => (item.id === updated.id ? updated : item)),
-              )
-            }
-            onDeleted={(deletedId) =>
-              setPosts((prev) => prev.filter((item) => item.id !== deletedId))
-            }
+            initialStats={statsMap.get(p.id)}
+            onUpdated={handlePostUpdated}
+            onDeleted={handlePostDeleted}
           />
         ))}
         {loading && <FeedSkeleton count={posts.length ? 1 : 2} />}
@@ -262,6 +270,7 @@ export function Feed({
             )}
           </Empty>
         )}
+        <div ref={sentinelRef} aria-hidden="true" style={{ height: 1 }} />
         {!loading && more && (
           <button className="load-more secondary" onClick={() => load()}>
             Ver más recuerdos
@@ -398,8 +407,9 @@ export function Explore({ me }: { me: Profile }) {
     else next.delete("tag");
     setSearchParams(next, { replace: true });
   }
+  const debouncedTerm = useDebounce(term, 250);
   const people = useLoad(async () => {
-    const safe = term.trim().replace(/[^\p{L}\p{N}_ ]/gu, "");
+    const safe = debouncedTerm.trim().replace(/[^\p{L}\p{N}_ ]/gu, "");
     if (!safe) return [];
     return (await result(
       db()
@@ -408,7 +418,7 @@ export function Explore({ me }: { me: Profile }) {
         .or("username.ilike.%" + safe + "%,full_name.ilike.%" + safe + "%")
         .limit(20),
     )) as Profile[];
-  }, [term]);
+  }, [debouncedTerm]);
   return (
     <>
       <section className="explore-tools">
@@ -602,9 +612,9 @@ export function Publish({ me }: { me: Profile }) {
       await result(
         db().rpc("create_carousel_post", {
           p_media_ids: mediaIds,
-          p_caption: form.get("caption"),
-          p_location: form.get("location"),
-          p_category: form.get("category"),
+          p_caption: String(form.get("caption") || ""),
+          p_location: String(form.get("location") || ""),
+          p_category: String(form.get("category") || "My daily life"),
           p_anonymous: form.get("anonymous") === "on",
         }),
       );
@@ -837,44 +847,50 @@ export function ProfilePage({
   const [bannerFile, setBannerFile] = useState<File>();
   const [campusStatusDraft, setCampusStatusDraft] = useState("");
   const info = useLoad(async () => {
+    if (!username) return null;
     const p = (await result(
       db().from("profiles").select("*").eq("username", username).maybeSingle(),
     )) as Profile | null;
     if (!p) return null;
-    const count = async (table: string, column: string) => {
-      const { count, error } = await db()
-        .from(table)
-        .select("*", { count: "exact", head: true })
-        .eq(column, p.id);
-      if (error) throw error;
-      return count || 0;
-    };
-    const [posts, followers, following, mine, badges] = await Promise.all([
-      count("posts", "profile_id"),
-      count("follows", "following_id"),
-      count("follows", "follower_id"),
-      result(
+    const [postsRes, followersRes, followingRes, mine, badges] =
+      await Promise.all([
+        db()
+          .from("posts")
+          .select("*", { count: "exact", head: true })
+          .eq("profile_id", p.id),
         db()
           .from("follows")
-          .select("*")
-          .eq("follower_id", me.id)
+          .select("*", { count: "exact", head: true })
           .eq("following_id", p.id),
-      ),
-      result(
         db()
-          .from("profile_badges")
-          .select("*")
-          .eq("profile_id", p.id)
-          .is("revoked_at", null)
-          .order("created_at", { ascending: false })
-          .limit(20),
-      ),
-    ]);
+          .from("follows")
+          .select("*", { count: "exact", head: true })
+          .eq("follower_id", p.id),
+        result(
+          db()
+            .from("follows")
+            .select("*")
+            .eq("follower_id", me.id)
+            .eq("following_id", p.id),
+        ),
+        result(
+          db()
+            .from("profile_badges")
+            .select("*")
+            .eq("profile_id", p.id)
+            .is("revoked_at", null)
+            .order("created_at", { ascending: false })
+            .limit(20),
+        ),
+      ]);
+    if (postsRes.error) throw postsRes.error;
+    if (followersRes.error) throw followersRes.error;
+    if (followingRes.error) throw followingRes.error;
     return {
       p,
-      posts,
-      followers,
-      following,
+      posts: postsRes.count || 0,
+      followers: followersRes.count || 0,
+      following: followingRes.count || 0,
       followed: mine.length > 0,
       badges: badges as ProfileBadge[],
     };
@@ -888,8 +904,9 @@ export function ProfilePage({
     setFollowModal(null);
   }, [username]);
   const grid = useLoad(
-    async () =>
-      (await result(
+    async () => {
+      if (!username) return [] as Post[];
+      return (await result(
         db()
           .from("posts")
           .select(
@@ -901,7 +918,8 @@ export function ProfilePage({
           .order("created_at", { ascending: false })
           .order("id", { ascending: false })
           .limit(limit),
-      )) as unknown as Post[],
+      )) as unknown as Post[];
+    },
     [username, limit],
   );
   const taggedGrid = useLoad(async () => {
@@ -965,24 +983,32 @@ export function ProfilePage({
   }, [grid.data, taggedGrid.data, savedGrid.data]);
   async function follow() {
     if (!info.data) return;
+    const snapshot = info.data;
+    const nextFollowed = !snapshot.followed;
+    info.setData({
+      ...snapshot,
+      followed: nextFollowed,
+      followers: Math.max(0, snapshot.followers + (nextFollowed ? 1 : -1)),
+    });
     setBusy(true);
+    setError(undefined);
     try {
-      if (info.data.followed)
+      if (!nextFollowed)
         await result(
           db()
             .from("follows")
             .delete()
             .eq("follower_id", me.id)
-            .eq("following_id", info.data.p.id),
+            .eq("following_id", snapshot.p.id),
         );
       else
         await result(
           db()
             .from("follows")
-            .insert({ follower_id: me.id, following_id: info.data.p.id }),
+            .insert({ follower_id: me.id, following_id: snapshot.p.id }),
         );
-      info.reload();
     } catch (e) {
+      info.setData(snapshot);
       setError(e);
     } finally {
       setBusy(false);
@@ -1007,12 +1033,12 @@ export function ProfilePage({
         db()
           .from("profiles")
           .update({
-            full_name: f.get("name"),
-            bio: f.get("bio"),
+            full_name: String(f.get("name") || "").trim(),
+            bio: String(f.get("bio") || "").trim(),
             character_age: Number(f.get("age")),
-            grade_course: f.get("course"),
-            club: f.get("club"),
-            gang: f.get("gang") || null,
+            grade_course: String(f.get("course") || "").trim(),
+            club: String(f.get("club") || "").trim(),
+            gang: String(f.get("gang") || "").trim() || null,
             campus_status: campusStatusDraft.trim(),
           })
           .eq("id", me.id),
@@ -1795,7 +1821,10 @@ export function Activity({
       ) : activity.data?.length ? (
         <div className="activity-list">
           {activity.data.map((a, i) => (
-            <div className="activity-item" key={a.kind + "-" + (a.id || i)}>
+            <div
+              className="activity-item"
+              key={a.kind + "-" + ("id" in a && a.id ? a.id : i)}
+            >
               <Avatar profile={a.profiles || null} />
               <div>
                 {a.profiles ? (
@@ -1976,7 +2005,7 @@ export function Staff() {
           p_profile: profileId,
           p_kind: kind,
           p_reason: reason,
-          p_hours: hours,
+          p_hours: hours ?? undefined,
         }),
       );
       setSanctionTarget(null);

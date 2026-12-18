@@ -331,7 +331,7 @@ function MessageThread({
         db().rpc("send_direct_message", {
           p_conversation: conversation.id,
           p_content: text,
-          p_media: mediaId,
+          p_media: mediaId ?? undefined,
         }),
       );
       setDraft("");
