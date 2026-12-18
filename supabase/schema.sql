@@ -634,3 +634,21 @@ grant select,insert,delete on public.post_bookmarks to authenticated;
 create policy bookmarks_read on public.post_bookmarks for select to authenticated using (public.is_ready() and not public.is_suspended() and profile_id=public.my_profile_id());
 create policy bookmarks_add on public.post_bookmarks for insert to authenticated with check (public.is_ready() and not public.is_suspended() and profile_id=public.my_profile_id());
 create policy bookmarks_remove on public.post_bookmarks for delete to authenticated using (public.is_ready() and not public.is_suspended() and profile_id=public.my_profile_id());
+
+
+-- Fase 6: Tiempo Real (Direct enriquecido con fotos R2, borrado propio, vistas previas y badges de no leídos).
+-- Ver migración completa en supabase/migrations/20261217000200_phase6_realtime_direct_stories.sql
+alter table public.conversations
+ add column if not exists last_message_preview text not null default '',
+ add column if not exists last_sender_id uuid references public.profiles(id) on delete set null,
+ add column if not exists a_last_read_at timestamptz not null default now(),
+ add column if not exists b_last_read_at timestamptz not null default now();
+alter table public.direct_messages add column if not exists image_url text;
+create table if not exists private.direct_media(message_id uuid primary key references public.direct_messages(id) on delete cascade,media_id uuid not null unique references private.media(id));
+alter table private.direct_media enable row level security;
+revoke all on private.direct_media from public,anon,authenticated;
+create table if not exists public.activity_reads(profile_id uuid primary key references public.profiles(id) on delete cascade,last_read_at timestamptz not null default now());
+alter table public.activity_reads enable row level security;
+revoke all on public.activity_reads from public,anon,authenticated;
+grant select on public.activity_reads to authenticated;
+create policy activity_reads_own on public.activity_reads for select to authenticated using (public.is_ready() and not public.is_suspended() and profile_id=public.my_profile_id());

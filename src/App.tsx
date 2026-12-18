@@ -60,6 +60,10 @@ export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [sanctions, setSanctions] = useState<Sanction[]>([]);
+  const [unread, setUnread] = useState<{ direct: number; activity: number }>({
+    direct: 0,
+    activity: 0,
+  });
   const [loading, setLoading] = useState(configured);
   const [signingOut, setSigningOut] = useState(false);
   const [theme, setTheme] = useState<ThemeMode>(() => {
@@ -159,6 +163,65 @@ export default function App() {
       data.subscription.unsubscribe();
     };
   }, []);
+  async function refreshUnread() {
+    try {
+      const counts = (await result(db().rpc("get_unread_counts"))) as {
+        direct?: number;
+        activity?: number;
+      } | null;
+      setUnread({
+        direct: Number(counts?.direct || 0),
+        activity: Number(counts?.activity || 0),
+      });
+    } catch {
+      // Silencioso para no interrumpir navegación
+    }
+  }
+  useEffect(() => {
+    if (!profile || !isReady(profile)) return;
+    void refreshUnread();
+    const channel = db()
+      .channel("unread-badges-" + profile.id)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "direct_messages" },
+        () => void refreshUnread(),
+      )
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "post_likes" },
+        () => void refreshUnread(),
+      )
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "post_comments" },
+        () => void refreshUnread(),
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "follows",
+          filter: "following_id=eq." + profile.id,
+        },
+        () => void refreshUnread(),
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "mentions",
+          filter: "mentioned_profile_id=eq." + profile.id,
+        },
+        () => void refreshUnread(),
+      )
+      .subscribe();
+    return () => {
+      void db().removeChannel(channel);
+    };
+  }, [profile?.id, profile?.accepted_ic_rules, profile?.rules_version]);
   useEffect(() => {
     if (session) {
       setLoading(true);
@@ -231,12 +294,12 @@ export default function App() {
     sanctions.find((s) => s.kind === "mute") ||
     sanctions.find((s) => s.kind === "warning");
   const nav = [
-    { to: "/", label: "Inicio", icon: Home },
-    { to: "/explore", label: "Explorar", icon: Compass },
-    { to: "/publish", label: "Publicar", icon: SquarePlus },
-    { to: "/direct", label: "Direct", icon: MessageSquare },
-    { to: "/activity", label: "Actividad", icon: Heart },
-    { to: "/u/" + profile.username, label: "Perfil", icon: UserRound },
+    { to: "/", label: "Inicio", icon: Home, badge: 0 },
+    { to: "/explore", label: "Explorar", icon: Compass, badge: 0 },
+    { to: "/publish", label: "Publicar", icon: SquarePlus, badge: 0 },
+    { to: "/direct", label: "Direct", icon: MessageSquare, badge: unread.direct },
+    { to: "/activity", label: "Actividad", icon: Heart, badge: unread.activity },
+    { to: "/u/" + profile.username, label: "Perfil", icon: UserRound, badge: 0 },
   ];
   return (
     <div className="app-shell">
@@ -245,10 +308,18 @@ export default function App() {
           shirogram<span>SHIROGANE ACADEMY</span>
         </Link>
         <nav aria-label="Navegación principal">
-          {nav.map(({ to, label, icon: Icon }) => (
+          {nav.map(({ to, label, icon: Icon, badge }) => (
             <NavLink key={to} to={to} end={to === "/"}>
               <Icon size={23} />
               <span>{label}</span>
+              {badge > 0 && (
+                <span
+                  className="nav-badge"
+                  aria-label={`${badge} sin leer en ${label}`}
+                >
+                  {badge > 99 ? "99+" : badge}
+                </span>
+              )}
             </NavLink>
           ))}
           <NavLink to="/news">
@@ -366,14 +437,20 @@ export default function App() {
           <Route path="/p/:postId" element={<PostDetailPage me={profile} />} />
           <Route path="/explore" element={<Explore me={profile} />} />
           <Route path="/publish" element={<Publish me={profile} />} />
-          <Route path="/direct" element={<DirectPage me={profile} />} />
+          <Route
+            path="/direct"
+            element={<DirectPage me={profile} onRead={refreshUnread} />}
+          />
           <Route
             path="/direct/:conversationId"
-            element={<DirectPage me={profile} />}
+            element={<DirectPage me={profile} onRead={refreshUnread} />}
           />
           <Route path="/news" element={<NewsPage me={profile} />} />
           <Route path="/yearbook" element={<YearbookPage me={profile} />} />
-          <Route path="/activity" element={<Activity me={profile} />} />
+          <Route
+            path="/activity"
+            element={<Activity me={profile} onRead={refreshUnread} />}
+          />
           <Route
             path="/u/:username"
             element={
@@ -407,9 +484,16 @@ export default function App() {
         </Routes>
       </div>
       <nav className="mobile-nav" aria-label="Navegación móvil">
-        {nav.map(({ to, label, icon: Icon }) => (
+        {nav.map(({ to, label, icon: Icon, badge }) => (
           <NavLink key={to} to={to} end={to === "/"} aria-label={label}>
-            <Icon />
+            <span className="mobile-nav-icon">
+              <Icon />
+              {badge > 0 && (
+                <span className="mobile-badge" aria-hidden="true">
+                  {badge > 9 ? "9+" : badge}
+                </span>
+              )}
+            </span>
             <span>{label}</span>
           </NavLink>
         ))}

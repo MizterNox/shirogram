@@ -1028,5 +1028,80 @@ await test("Fase 5: guardados privados, feed Siguiendo y gestión propia de publ
   ).rows[0];
   assert.equal(mediaRow.status, "deleting");
 });
+await db.exec(
+  await readFile(
+    new URL(
+      "../supabase/migrations/20261217000200_phase6_realtime_direct_stories.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  ),
+);
+await test("Fase 6: Direct con fotos R2, borrado propio, vistas previas y contadores no leídos", async () => {
+  const convId = (await as(u1, "select public.open_conversation($1) as id", [p2]))
+    .rows[0].id;
+  await as(u2, "select public.mark_conversation_read($1)", [convId]);
+  await as(u2, "select public.mark_activity_read()");
+
+  // Preparar imagen R2 de u1 para enviar por Direct
+  const dmMedia = (
+    await db.query("select public.media_reserve($1,256,'image/jpeg') as m", [p1])
+  ).rows[0].m;
+  await db.query("select public.media_ready($1,$2,$3,$4)", [
+    dmMedia.id,
+    p1,
+    "images/" + dmMedia.id + ".jpg",
+    "https://images.example/" + dmMedia.id + ".jpg",
+  ]);
+
+  // u3 no pertenece a la conversación: denegado
+  await denied(() =>
+    as(u3, "select public.send_direct_message($1,'Intruso',null)", [convId]),
+  );
+
+  // u1 envía foto + texto por Direct
+  const msgId = (
+    await as(
+      u1,
+      "select public.send_direct_message($1,'Mira la foto del club',$2) as id",
+      [convId, dmMedia.id],
+    )
+  ).rows[0].id;
+
+  const convAfter = (
+    await as(
+      u2,
+      "select last_message_preview, last_sender_id from public.conversations where id=$1",
+      [convId],
+    )
+  ).rows[0];
+  assert.equal(convAfter.last_message_preview, "Mira la foto del club");
+  assert.equal(convAfter.last_sender_id, p1);
+
+  // u2 ve contador no leído en Direct >= 1; al marcar leído vuelve a 0
+  const unreadBefore = (await as(u2, "select public.get_unread_counts() as c"))
+    .rows[0].c;
+  assert(unreadBefore.direct >= 1);
+  await as(u2, "select public.mark_conversation_read($1)", [convId]);
+  const unreadAfter = (await as(u2, "select public.get_unread_counts() as c"))
+    .rows[0].c;
+  assert.equal(unreadAfter.direct, 0);
+
+  // Solo el emisor puede eliminar su mensaje; al borrar se marca media en R2 como deleting
+  await denied(() =>
+    as(u2, "select public.delete_own_direct_message($1)", [msgId]),
+  );
+  await as(u1, "select public.delete_own_direct_message($1)", [msgId]);
+  assert.equal(
+    (
+      await as(u1, "select * from public.direct_messages where id=$1", [msgId])
+    ).rows.length,
+    0,
+  );
+  const dmMediaRow = (
+    await db.query("select status from private.media where id=$1", [dmMedia.id])
+  ).rows[0];
+  assert.equal(dmMediaRow.status, "deleting");
+});
 console.log(checks + " pruebas de seguridad y comportamiento aprobadas");
 await db.close();

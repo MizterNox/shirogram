@@ -9,6 +9,9 @@ import {
   canEditNews,
   canManagePost,
   postSharePath,
+  detectTokenTrigger,
+  applyTokenSuggestion,
+  isConversationUnread,
   validateImage,
   isReady,
 } from "./domain.ts";
@@ -93,6 +96,47 @@ test("Enlace directo y permisos de gestión propia de publicación", () => {
   );
   assert.equal(
     canManagePost({ profile_id: null, is_anonymous: true }, { id: "p1" }),
+    false,
+  );
+});
+test("Autocompletado de @menciones/#hashtags y detección de chat no leído", () => {
+  const text = "Nos vemos en #Shi";
+  const trig = detectTokenTrigger(text, text.length);
+  assert.deepEqual(trig, { kind: "#", query: "Shi", start: 13, end: 17 });
+  const applied = applyTokenSuggestion(text, trig!, "Shirogane");
+  assert.equal(applied.nextText, "Nos vemos en #Shirogane ");
+
+  const mentionText = "Hola @ren";
+  const mTrig = detectTokenTrigger(mentionText, mentionText.length);
+  assert.deepEqual(mTrig, { kind: "@", query: "ren", start: 5, end: 9 });
+  assert.equal(detectTokenTrigger("correo@mail.com", 15), null);
+
+  assert.equal(
+    isConversationUnread(
+      {
+        participant_a: "p1",
+        participant_b: "p2",
+        last_message_at: "2026-12-17T12:10:00Z",
+        last_sender_id: "p2",
+        a_last_read_at: "2026-12-17T12:00:00Z",
+        b_last_read_at: "2026-12-17T12:10:00Z",
+      },
+      "p1",
+    ),
+    true,
+  );
+  assert.equal(
+    isConversationUnread(
+      {
+        participant_a: "p1",
+        participant_b: "p2",
+        last_message_at: "2026-12-17T12:10:00Z",
+        last_sender_id: "p1",
+        a_last_read_at: "2026-12-17T12:00:00Z",
+        b_last_read_at: "2026-12-17T12:00:00Z",
+      },
+      "p1",
+    ),
     false,
   );
 });

@@ -85,6 +85,10 @@ export type Conversation = {
   participant_a: string;
   participant_b: string;
   last_message_at: string;
+  last_message_preview?: string;
+  last_sender_id?: string | null;
+  a_last_read_at?: string;
+  b_last_read_at?: string;
   created_at: string;
   a: Profile | null;
   b: Profile | null;
@@ -94,8 +98,63 @@ export type DirectMessage = {
   conversation_id: string;
   sender_id: string;
   content: string;
+  image_url?: string | null;
   created_at: string;
 };
+export function isConversationUnread(
+  c: Pick<
+    Conversation,
+    | "participant_a"
+    | "participant_b"
+    | "last_message_at"
+    | "last_sender_id"
+    | "a_last_read_at"
+    | "b_last_read_at"
+  >,
+  myId: string,
+) {
+  if (!c.last_sender_id || c.last_sender_id === myId) return false;
+  const lastRead =
+    c.participant_a === myId ? c.a_last_read_at : c.b_last_read_at;
+  if (!lastRead) return true;
+  return new Date(c.last_message_at).getTime() > new Date(lastRead).getTime();
+}
+export type TokenTrigger = {
+  kind: "@" | "#";
+  query: string;
+  start: number;
+  end: number;
+};
+export function detectTokenTrigger(
+  text: string,
+  cursorPos: number,
+): TokenTrigger | null {
+  const before = text.slice(0, Math.max(0, cursorPos));
+  const match = before.match(/(?:^|[\s(])([@#])([\p{L}\p{N}_]{0,24})$/u);
+  if (!match) return null;
+  const kind = match[1] as "@" | "#";
+  const query = match[2];
+  const tokenLen = 1 + query.length;
+  return {
+    kind,
+    query,
+    start: cursorPos - tokenLen,
+    end: cursorPos,
+  };
+}
+export function applyTokenSuggestion(
+  text: string,
+  trigger: TokenTrigger,
+  value: string,
+) {
+  const inserted = trigger.kind + value + " ";
+  const nextText =
+    text.slice(0, trigger.start) + inserted + text.slice(trigger.end);
+  return {
+    nextText,
+    nextCursor: trigger.start + inserted.length,
+  };
+}
 export function storyTimeLeft(expiresAt: string, now = Date.now()) {
   const diffMs = new Date(expiresAt).getTime() - now;
   if (diffMs <= 0) return "Expirada";

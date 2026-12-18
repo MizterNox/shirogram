@@ -10,6 +10,9 @@ import {
   BarChart3,
   ImagePlus,
   Type,
+  Pause,
+  Play,
+  Send,
 } from "lucide-react";
 import { db, result, uploadImage } from "../lib/supabase";
 import {
@@ -19,7 +22,9 @@ import {
   type Profile,
   type Story,
 } from "../lib/domain";
-import { Avatar, ErrorBox, Name, useLoad } from "./ui";
+import { Avatar, ErrorBox, Name, Toast, useLoad } from "./ui";
+
+const STORY_DURATION_MS = 6000;
 
 const bgOptions: Array<{ id: Story["bg_style"]; label: string }> = [
   { id: "sky", label: "Celeste" },
@@ -31,6 +36,8 @@ const bgOptions: Array<{ id: Story["bg_style"]; label: string }> = [
 export default function StoriesBar({ me }: { me: Profile }) {
   const [composerOpen, setComposerOpen] = useState(false);
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
+  const [seenIds, setSeenIds] = useState<Set<string>>(() => new Set());
+
   const stories = useLoad(async () => {
     const rows = (await result(
       db()
@@ -42,6 +49,28 @@ export default function StoriesBar({ me }: { me: Profile }) {
     )) as unknown as Story[];
     return rows;
   }, []);
+
+  useEffect(() => {
+    const ids = (stories.data || []).map((s) => s.id);
+    if (!ids.length) return;
+    let active = true;
+    db()
+      .from("story_views")
+      .select("story_id")
+      .eq("profile_id", me.id)
+      .in("story_id", ids)
+      .then(({ data }) => {
+        if (!active || !data) return;
+        setSeenIds((prev) => {
+          const next = new Set(prev);
+          for (const row of data) next.add(row.story_id);
+          return next;
+        });
+      });
+    return () => {
+      active = false;
+    };
+  }, [stories.data, me.id]);
 
   useEffect(() => {
     const channel = db()
@@ -58,20 +87,39 @@ export default function StoriesBar({ me }: { me: Profile }) {
   }, []);
 
   const list = stories.data || [];
-  // Group stories by author for the top carousel, keeping newest first
-  const grouped: Array<{ profile: Profile; firstIndex: number; count: number }> =
-    [];
+  const grouped: Array<{
+    profile: Profile;
+    firstIndex: number;
+    count: number;
+    hasUnseen: boolean;
+  }> = [];
   const seen = new Map<string, number>();
   list.forEach((s, idx) => {
     if (!s.profiles) return;
+    const isUnseen = s.profile_id !== me.id && !seenIds.has(s.id);
     const pos = seen.get(s.profile_id);
     if (pos === undefined) {
       seen.set(s.profile_id, grouped.length);
-      grouped.push({ profile: s.profiles, firstIndex: idx, count: 1 });
+      grouped.push({
+        profile: s.profiles,
+        firstIndex: idx,
+        count: 1,
+        hasUnseen: isUnseen,
+      });
     } else {
       grouped[pos].count++;
+      if (isUnseen) grouped[pos].hasUnseen = true;
     }
   });
+
+  function markSeenLocal(storyId: string) {
+    setSeenIds((prev) => {
+      if (prev.has(storyId)) return prev;
+      const next = new Set(prev);
+      next.add(storyId);
+      return next;
+    });
+  }
 
   return (
     <section className="stories-bar" aria-label="Shirogram Stories (24 horas)">
@@ -95,9 +143,13 @@ export default function StoriesBar({ me }: { me: Profile }) {
             key={g.profile.id}
             className="story-pill"
             onClick={() => setViewerIndex(g.firstIndex)}
-            aria-label={"Ver historias de " + g.profile.full_name}
+            aria-label={
+              "Ver historias de " +
+              g.profile.full_name +
+              (g.hasUnseen ? " (sin ver)" : " (vistas)")
+            }
           >
-            <span className="story-ring">
+            <span className={"story-ring " + (g.hasUnseen ? "" : "seen")}>
               <Avatar profile={g.profile} size={54} />
             </span>
             <span>@{g.profile.username}</span>
@@ -125,6 +177,7 @@ export default function StoriesBar({ me }: { me: Profile }) {
           index={viewerIndex}
           me={me}
           onIndex={setViewerIndex}
+          onViewed={markSeenLocal}
           close={() => setViewerIndex(null)}
           onDeleted={() => {
             setViewerIndex(null);
@@ -150,6 +203,14 @@ function StoryComposer({
   const [options, setOptions] = useState(["", ""]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [close]);
 
   useEffect(() => {
     if (!file) return;
@@ -196,7 +257,15 @@ function StoryComposer({
   }
 
   return (
-    <div className="story-modal-backdrop" role="dialog" aria-modal="true" aria-label="Crear historia 24h">
+    <div
+      className="story-modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Crear historia 24h"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) close();
+      }}
+    >
       <div className="story-composer">
         <div className="staff-person-row">
           <h2>Nueva historia (24 h)</h2>
@@ -209,7 +278,11 @@ function StoryComposer({
             <X />
           </button>
         </div>
-        <div className="explore-mode" role="tablist" aria-label="Tipo de historia">
+        <div
+          className="explore-mode"
+          role="tablist"
+          aria-label="Tipo de historia"
+        >
           <button
             type="button"
             className={kind === "photo" ? "" : "secondary"}
@@ -351,6 +424,7 @@ function StoryViewer({
   index,
   me,
   onIndex,
+  onViewed,
   close,
   onDeleted,
 }: {
@@ -358,12 +432,21 @@ function StoryViewer({
   index: number;
   me: Profile;
   onIndex: (i: number) => void;
+  onViewed: (storyId: string) => void;
   close: () => void;
   onDeleted: () => void;
 }) {
   const story = stories[index];
   const [busy, setBusy] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [holding, setHolding] = useState(false);
+  const [typingReply, setTypingReply] = useState(false);
+  const [replyText, setReplyText] = useState("");
+  const [progress, setProgress] = useState(0);
   const [error, setError] = useState<unknown>();
+  const [toast, setToast] = useState("");
+
+  const isPaused = paused || holding || typingReply || busy;
 
   const poll = useLoad(async () => {
     if (story.kind !== "poll") return null;
@@ -393,6 +476,9 @@ function StoryViewer({
   }, [story.id, me.id]);
 
   useEffect(() => {
+    setProgress(0);
+    setReplyText("");
+    onViewed(story.id);
     void db()
       .from("story_views")
       .upsert(
@@ -400,6 +486,47 @@ function StoryViewer({
         { onConflict: "story_id,profile_id", ignoreDuplicates: true },
       );
   }, [story.id, me.id]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const inField =
+        target?.tagName === "INPUT" || target?.tagName === "TEXTAREA";
+      if (e.key === "Escape") {
+        close();
+      } else if (!inField && e.key === "ArrowLeft" && index > 0) {
+        onIndex(index - 1);
+      } else if (!inField && e.key === "ArrowRight") {
+        if (index < stories.length - 1) onIndex(index + 1);
+        else close();
+      } else if (!inField && e.key === " ") {
+        e.preventDefault();
+        setPaused((p) => !p);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [index, stories.length, onIndex, close]);
+
+  useEffect(() => {
+    if (isPaused) return;
+    const stepMs = 60;
+    const timer = window.setInterval(() => {
+      setProgress((prev) => {
+        const next = prev + (stepMs / STORY_DURATION_MS) * 100;
+        if (next >= 100) {
+          if (index < stories.length - 1) {
+            onIndex(index + 1);
+          } else {
+            close();
+          }
+          return 100;
+        }
+        return next;
+      });
+    }, stepMs);
+    return () => window.clearInterval(timer);
+  }, [isPaused, index, stories.length, onIndex, close]);
 
   async function vote(optionIndex: number) {
     setBusy(true);
@@ -412,6 +539,38 @@ function StoryViewer({
         }),
       );
       poll.reload();
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function sendReply(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const text = replyText.trim();
+    if (!text) return;
+    setBusy(true);
+    setError(undefined);
+    try {
+      const cid = (await result(
+        db().rpc("open_conversation", { p_other: story.profile_id }),
+      )) as string;
+      const snippet = story.poll_question || story.caption;
+      const prefix = snippet
+        ? `[Historia: "${snippet.slice(0, 48)}"] `
+        : "[Respuesta a tu historia] ";
+      await result(
+        db().rpc("send_direct_message", {
+          p_conversation: cid,
+          p_content: (prefix + text).slice(0, 1000),
+          p_media: null,
+        }),
+      );
+      setReplyText("");
+      setTypingReply(false);
+      setToast("Respuesta enviada por Direct.");
+      setTimeout(() => setToast(""), 2400);
     } catch (e) {
       setError(e);
     } finally {
@@ -438,21 +597,51 @@ function StoryViewer({
       role="dialog"
       aria-modal="true"
       aria-label="Visor de historia"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) close();
+      }}
     >
       <div className={"story-viewer bg-" + story.bg_style}>
+        <div className="story-progress-track" aria-hidden="true">
+          {stories.map((s, i) => (
+            <span key={s.id} className="story-progress-seg">
+              <span
+                className="story-progress-fill"
+                style={{
+                  width:
+                    i < index ? "100%" : i === index ? `${progress}%` : "0%",
+                }}
+              />
+            </span>
+          ))}
+        </div>
+
         <header className="story-viewer-header">
           {story.profiles && (
-            <Link to={"/u/" + story.profiles.username} className="person" onClick={close}>
+            <Link
+              to={"/u/" + story.profiles.username}
+              className="person"
+              onClick={close}
+            >
               <Avatar profile={story.profiles} size={36} />
               <span>
                 <Name profile={story.profiles} />
                 <small>
                   {timeAgo(story.created_at)} · {storyTimeLeft(story.expires_at)}
+                  {isPaused && " · Pausado"}
                 </small>
               </span>
             </Link>
           )}
           <div className="action-row">
+            <button
+              type="button"
+              className="icon-button story-ctrl"
+              aria-label={paused ? "Reanudar historia" : "Pausar historia"}
+              onClick={() => setPaused((p) => !p)}
+            >
+              {paused ? <Play size={17} /> : <Pause size={17} />}
+            </button>
             {(story.profile_id === me.id || me.role === "staff") && (
               <button
                 type="button"
@@ -475,7 +664,13 @@ function StoryViewer({
           </div>
         </header>
 
-        <div className="story-viewer-body">
+        <div
+          className="story-viewer-body"
+          onPointerDown={() => setHolding(true)}
+          onPointerUp={() => setHolding(false)}
+          onPointerLeave={() => setHolding(false)}
+          onPointerCancel={() => setHolding(false)}
+        >
           {story.kind === "photo" && story.image_url && (
             <img
               className="story-photo"
@@ -487,7 +682,10 @@ function StoryViewer({
             <p className="story-quote">{story.caption}</p>
           )}
           {story.kind === "poll" && (
-            <div className="story-poll-box">
+            <div
+              className="story-poll-box"
+              onPointerDown={(e) => e.stopPropagation()}
+            >
               <h3>{story.poll_question}</h3>
               {(story.poll_options || []).map((opt, i) => {
                 const count = poll.data?.counts[i] || 0;
@@ -524,6 +722,33 @@ function StoryViewer({
           <ErrorBox error={error || poll.error} />
         </div>
 
+        {story.profile_id !== me.id && (
+          <form className="story-reply-form" onSubmit={sendReply}>
+            <input
+              value={replyText}
+              onFocus={() => setTypingReply(true)}
+              onBlur={() => setTypingReply(false)}
+              onChange={(e) => setReplyText(e.target.value)}
+              placeholder={
+                "Responder a @" +
+                (story.profiles?.username || "personaje") +
+                " por Direct…"
+              }
+              aria-label="Responder historia por Direct"
+              maxLength={400}
+              disabled={busy}
+            />
+            <button
+              type="submit"
+              className="icon-button story-ctrl"
+              disabled={busy || !replyText.trim()}
+              aria-label="Enviar respuesta"
+            >
+              <Send size={17} />
+            </button>
+          </form>
+        )}
+
         <footer className="story-viewer-footer">
           <button
             type="button"
@@ -554,6 +779,7 @@ function StoryViewer({
           </button>
         </footer>
       </div>
+      <Toast message={toast} />
     </div>
   );
 }

@@ -31,6 +31,7 @@ import {
   Toast,
   useLoad,
 } from "./ui";
+import AutocompleteField from "./AutocompleteField";
 
 function RichText({ text }: { text: string }) {
   return (
@@ -504,11 +505,13 @@ export default function PostCard({
               <form className="post-edit-form" onSubmit={saveEdit}>
                 <label>
                   Descripción
-                  <textarea
+                  <AutocompleteField
+                    as="textarea"
                     value={editCaption}
-                    onChange={(e) => setEditCaption(e.target.value)}
+                    onChange={setEditCaption}
                     maxLength={2200}
                     rows={3}
+                    disabled={busy}
                   />
                 </label>
                 <label>
@@ -629,13 +632,13 @@ function Comments({
       ),
     [postId],
   );
+  const [draft, setDraft] = useState("");
   const [error, setError] = useState<unknown>();
   const [busy, setBusy] = useState(false);
 
   async function send(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const form = e.currentTarget;
-    const text = String(new FormData(form).get("content")).trim();
+    const text = draft.trim();
     if (!text) return;
     setBusy(true);
     setError(undefined);
@@ -645,7 +648,7 @@ function Comments({
           .from("post_comments")
           .insert({ post_id: postId, profile_id: me.id, content: text }),
       );
-      form.reset();
+      setDraft("");
       comments.reload();
       onChanged();
     } catch (e) {
@@ -702,12 +705,16 @@ function Comments({
         <small>Se muestran los primeros 100 comentarios.</small>
       )}
       <form className="comment-form" onSubmit={send}>
-        <input
+        <AutocompleteField
+          as="input"
           name="content"
-          placeholder="Escribe desde tu personaje…"
-          aria-label="Nuevo comentario"
+          value={draft}
+          onChange={setDraft}
+          placeholder="Escribe desde tu personaje… (@usuario, #hashtag)"
+          ariaLabel="Nuevo comentario"
           maxLength={1000}
           required
+          disabled={busy}
         />
         <button disabled={busy}>{busy ? "Enviando…" : "Enviar"}</button>
       </form>

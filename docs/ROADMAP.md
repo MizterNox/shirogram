@@ -13,11 +13,11 @@ Documento maestro de fases acordadas con el cliente y seguimiento de validacione
 | **Fase 2 — Comunidad y Control Administrativo** | ✅ Completada y validada en producción | **100%** (9/9) |
 | **Fase 3 — Tiempo Real y Vida Diaria** | ✅ Completada y validada en producción | **100%** (3/3) |
 | **Fase 4 — Expansión Especial de la Academia** | ✅ Completada y validada en producción *(Resend opcional diferido)* | **100%** (3/3) |
-| **Fase 5 — Pulido UX/UI de la experiencia social base** | 🚀 Desplegada en producción *(pendiente validación del usuario)* | **100%** (5/5) |
-| **Fase 6 — Tiempo Real: Stories, Direct y Notificaciones** | ⏳ Planificada | **0%** (0/4) |
+| **Fase 5 — Pulido UX/UI de la experiencia social base** | ✅ Completada y validada en producción | **100%** (5/5) |
+| **Fase 6 — Tiempo Real: Stories, Direct y Notificaciones** | 🚀 Desplegada en producción *(pendiente validación del usuario)* | **100%** (4/4) |
 | **Fase 7 — Vida Escolar Interactiva: Clubes, Eventos y News 2.0** | ⏳ Planificada | **0%** (0/4) |
 | **Fase 8 — Centro Staff Pro, PWA Móvil y Cierre de Producción** | ⏳ Planificada | **0%** (0/3) |
-| **Avance global del proyecto** | 🚧 En evolución (Fases 1–5 completadas) | **69%** (25/36) |
+| **Avance global del proyecto** | 🚧 En evolución (Fases 1–6 completadas) | **81%** (29/36) |
 
 ---
 
@@ -95,7 +95,7 @@ Documento maestro de fases acordadas con el cliente y seguimiento de validacione
 ---
 
 ## Fase 5 — Pulido UX/UI de la experiencia social base (100%)
-**Estado:** 🚀 Migración aplicada en Supabase hospedado y desplegada en `https://shirogram.pages.dev` *(pendiente validación final del usuario)*
+**Estado:** ✅ Completada, desplegada y validada en producción (`https://shirogram.pages.dev`)
 
 - [x] **Feed «Siguiendo» vs «Recientes»:** pestañas reales en Inicio respaldadas por RPC `get_following_post_ids()` con respeto estricto al anonimato.
 - [x] **Ruta directa de publicación (`/p/:postId`) y compartir real:** vista dedicada de recuerdo individual y copiado del enlace exacto desde `PostCard`.
@@ -103,15 +103,22 @@ Documento maestro de fases acordadas con el cliente y seguimiento de validacione
 - [x] **Guardados (Bookmarks) privados:** tabla `public.post_bookmarks` con RLS privado por dueño, botón de guardar en `PostCard` y pestaña *Guardados* solo en el perfil propio.
 - [x] **Microinteracciones y confort visual:** doble toque/clic para dar *Me gusta* con corazón SVG animado, contador de comentarios visible, modal de Seguidores/Seguidos en perfil, lightbox/zoom fotográfico y **Modo Noche («Noche en Shirogane»)** persistente.
 
+### Alcance realizado (entregable al cliente — validado el 17 de diciembre de 2026)
+- **Navegación y salida de sesión siempre accesibles:** barra lateral con desplazamiento interno y bloque inferior fijo con **Cerrar sesión**, botón dedicado dentro del perfil propio y acceso destacado en cabecera móvil.
+- **Feed social evolucionado:** selector **Lo más reciente / Siguiendo** (protegiendo el anonimato absoluto de las confesiones), enlaces directos compartibles por publicación (`/p/:postId`), doble clic/toque sobre la foto para dar *Me gusta* con animación SVG, contador visible de comentarios y visor **Lightbox** para ampliar imágenes en Feed, Shirogane News y Anuario.
+- **Control del estudiante sobre su contenido:** edición en línea de descripción y ubicación (con etiqueta *Editado*), eliminación propia de publicaciones (con limpieza automática en R2) y borrado de comentarios propios.
+- **Colección privada de Guardados y listas sociales:** guardado privado de recuerdos en la pestaña **Guardados** del perfil propio y modales interactivos de **Seguidores / Seguidos**.
+- **Modo Noche («Noche en Shirogane»):** tema oscuro opcional persistente diseñado sobre la paleta oficial azul marino, celeste y lavanda con alto contraste.
+
 ---
 
-## Fase 6 — Tiempo Real: Stories, Direct y Notificaciones (0%)
-**Estado:** ⏳ Planificada
+## Fase 6 — Tiempo Real: Stories, Direct y Notificaciones (100%)
+**Estado:** 🚀 Migración aplicada en Supabase hospedado y desplegada en `https://shirogram.pages.dev` *(pendiente validación final del usuario)*
 
-- [ ] **Contadores de no leídos en vivo:** badges numéricos en `Direct` y `Actividad` + vista previa del último mensaje por conversación.
-- [ ] **Stories evolucionadas:** barra de progreso automática con pausa, navegación por teclado, anillo visto/no visto y respuesta rápida por Direct.
-- [ ] **Direct enriquecido:** envío de fotos seguras vía R2 en chat privado, indicador *"escribiendo…"* en tiempo real y borrado de mensajes propios.
-- [ ] **Autocompletado inteligente:** sugerencias rápidas de `@personajes` y `#hashtags` oficiales al escribir publicaciones o comentarios.
+- [x] **Contadores de no leídos en vivo:** badges numéricos en `Direct` y `Actividad` + vista previa del último mensaje por conversación.
+- [x] **Stories evolucionadas:** barra de progreso automática con pausa, navegación por teclado, anillo visto/no visto y respuesta rápida por Direct.
+- [x] **Direct enriquecido:** envío de fotos seguras vía R2 en chat privado, indicador *"escribiendo…"* en tiempo real y borrado de mensajes propios.
+- [x] **Autocompletado inteligente:** sugerencias rápidas de `@personajes` y `#hashtags` oficiales al escribir publicaciones o comentarios.
 
 ---
 

@@ -54,6 +54,7 @@ import {
 import PostCard from "./components/PostCard";
 import IncidentsPanel from "./components/IncidentsPanel";
 import StoriesBar from "./components/StoriesBar";
+import AutocompleteField from "./components/AutocompleteField";
 import { BadgeIcon } from "./components/YearbookPage";
 const postSelect = "*,profiles!posts_profile_id_fkey(*)";
 export function Feed({
@@ -526,13 +527,15 @@ export function Publish({ me }: { me: Profile }) {
             <span>Tu historia</span>
             <small className="char-count">{caption.length} / 2200</small>
           </span>
-          <textarea
+          <AutocompleteField
+            as="textarea"
             name="caption"
             maxLength={2200}
             value={caption}
-            onChange={(e) => setCaption(e.target.value)}
-            placeholder="Cuéntalo desde tu personaje… #Shirogane"
+            onChange={setCaption}
+            placeholder="Cuéntalo desde tu personaje… usa @menciones o #Shirogane"
             rows={4}
+            disabled={busy}
           />
         </label>
         <div className="form-row">
@@ -1216,9 +1219,20 @@ function PostDialog({
     </dialog>
   );
 }
-export function Activity({ me }: { me: Profile }) {
+export function Activity({
+  me,
+  onRead,
+}: {
+  me: Profile;
+  onRead?: () => void;
+}) {
   const [limit, setLimit] = useState(30);
   const [live, setLive] = useState(false);
+  useEffect(() => {
+    void db()
+      .rpc("mark_activity_read")
+      .then(() => onRead?.());
+  }, [me.id]);
   const activity = useLoad(async () => {
     const posts = await result(
       db().from("posts").select("id").eq("profile_id", me.id),

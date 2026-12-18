@@ -1,16 +1,40 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, MessageSquare, Search, Send } from "lucide-react";
-import { db, result } from "../lib/supabase";
 import {
+  ArrowLeft,
+  ImagePlus,
+  MessageSquare,
+  Search,
+  Send,
+  Trash2,
+  X,
+} from "lucide-react";
+import { db, result, uploadImage } from "../lib/supabase";
+import {
+  isConversationUnread,
   timeAgo,
+  validateImage,
   type Conversation,
   type DirectMessage,
   type Profile,
 } from "../lib/domain";
-import { Avatar, Empty, ErrorBox, Loading, Name, useLoad } from "./ui";
+import {
+  Avatar,
+  Empty,
+  ErrorBox,
+  ImageLightbox,
+  Loading,
+  Name,
+  useLoad,
+} from "./ui";
 
-export default function DirectPage({ me }: { me: Profile }) {
+export default function DirectPage({
+  me,
+  onRead,
+}: {
+  me: Profile;
+  onRead?: () => void;
+}) {
   const { conversationId } = useParams();
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
@@ -71,7 +95,9 @@ export default function DirectPage({ me }: { me: Profile }) {
         <div>
           <span className="eyebrow">SHIROGRAM DIRECT · MENSAJERÍA IC</span>
           <h1>Mensajes privados</h1>
-          <p>Conversaciones 1 a 1 en tiempo real entre personajes de la academia.</p>
+          <p>
+            Conversaciones 1 a 1 en tiempo real con texto y fotografías seguras.
+          </p>
         </div>
       </div>
       <ErrorBox error={error || conversations.error} />
@@ -120,26 +146,42 @@ export default function DirectPage({ me }: { me: Profile }) {
                 const other = c.participant_a === me.id ? c.b : c.a;
                 if (!other) return null;
                 const isSelected = active?.id === c.id;
+                const unread = !isSelected && isConversationUnread(c, me.id);
+                const previewText = c.last_message_preview
+                  ? (c.last_sender_id === me.id ? "Tú: " : "") +
+                    c.last_message_preview
+                  : "@" + other.username;
                 return (
                   <Link
                     key={c.id}
                     to={"/direct/" + c.id}
-                    className={"direct-item " + (isSelected ? "active" : "")}
+                    className={
+                      "direct-item " +
+                      (isSelected ? "active " : "") +
+                      (unread ? "unread" : "")
+                    }
                   >
                     <Avatar profile={other} size={40} />
                     <span>
                       <strong>{other.full_name}</strong>
-                      <small>
-                        @{other.username} · {timeAgo(c.last_message_at)}
+                      <small className="direct-preview">
+                        {previewText} · {timeAgo(c.last_message_at)}
                       </small>
                     </span>
+                    {unread && (
+                      <span
+                        className="direct-unread-dot"
+                        aria-label="Mensajes sin leer"
+                      />
+                    )}
                   </Link>
                 );
               })}
             </div>
           ) : (
             <Empty>
-              Aún no tienes mensajes. Busca a un compañero arriba para iniciar una conversación IC.
+              Aún no tienes mensajes. Busca a un compañero arriba para iniciar
+              una conversación IC.
             </Empty>
           )}
         </aside>
@@ -149,7 +191,10 @@ export default function DirectPage({ me }: { me: Profile }) {
             <MessageThread
               conversation={active}
               me={me}
-              onActivity={() => conversations.reload()}
+              onActivity={() => {
+                conversations.reload();
+                onRead?.();
+              }}
             />
           ) : (
             <Empty>
@@ -175,9 +220,19 @@ function MessageThread({
   const other =
     conversation.participant_a === me.id ? conversation.b : conversation.a;
   const [live, setLive] = useState(false);
+  const [otherTyping, setOtherTyping] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [photo, setPhoto] = useState<File>();
+  const [photoPreview, setPhotoPreview] = useState("");
+  const [zoom, setZoom] = useState<{ src: string; alt: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
   const endRef = useRef<HTMLDivElement>(null);
+  const channelRef = useRef<ReturnType<ReturnType<typeof db>["channel"]> | null>(
+    null,
+  );
+  const lastTypingPing = useRef(0);
+  const typingTimer = useRef<number | null>(null);
 
   const messages = useLoad(async () => {
     return (await result(
@@ -191,47 +246,110 @@ function MessageThread({
   }, [conversation.id]);
 
   useEffect(() => {
+    if (!photo) {
+      setPhotoPreview("");
+      return;
+    }
+    const url = URL.createObjectURL(photo);
+    setPhotoPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [photo]);
+
+  useEffect(() => {
+    void db()
+      .rpc("mark_conversation_read", { p_conversation: conversation.id })
+      .then(() => onActivity());
+  }, [conversation.id]);
+
+  useEffect(() => {
+    setOtherTyping(false);
     const channel = db()
       .channel("dm-" + conversation.id)
       .on(
         "postgres_changes",
         {
-          event: "INSERT",
+          event: "*",
           schema: "public",
           table: "direct_messages",
           filter: "conversation_id=eq." + conversation.id,
         },
         () => {
           messages.reload();
-          onActivity();
+          void db()
+            .rpc("mark_conversation_read", { p_conversation: conversation.id })
+            .then(() => onActivity());
         },
       )
+      .on("broadcast", { event: "typing" }, ({ payload }) => {
+        if (payload?.profileId && payload.profileId !== me.id) {
+          setOtherTyping(true);
+          if (typingTimer.current) window.clearTimeout(typingTimer.current);
+          typingTimer.current = window.setTimeout(
+            () => setOtherTyping(false),
+            2600,
+          );
+        }
+      })
       .subscribe((status) => setLive(status === "SUBSCRIBED"));
+    channelRef.current = channel;
     return () => {
+      channelRef.current = null;
+      if (typingTimer.current) window.clearTimeout(typingTimer.current);
       void db().removeChannel(channel);
     };
-  }, [conversation.id]);
+  }, [conversation.id, me.id]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages.data?.length]);
+  }, [messages.data?.length, otherTyping]);
+
+  function notifyTyping() {
+    const now = Date.now();
+    if (now - lastTypingPing.current < 1500) return;
+    lastTypingPing.current = now;
+    void channelRef.current?.send({
+      type: "broadcast",
+      event: "typing",
+      payload: { profileId: me.id },
+    });
+  }
 
   async function send(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const form = e.currentTarget;
-    const text = String(new FormData(form).get("content") || "").trim();
-    if (!text) return;
+    const text = draft.trim();
+    if (!text && !photo) return;
+    setBusy(true);
+    setError(undefined);
+    try {
+      let mediaId: string | null = null;
+      if (photo) {
+        mediaId = await uploadImage(photo);
+      }
+      await result(
+        db().rpc("send_direct_message", {
+          p_conversation: conversation.id,
+          p_content: text,
+          p_media: mediaId,
+        }),
+      );
+      setDraft("");
+      setPhoto(undefined);
+      messages.reload();
+      onActivity();
+    } catch (err) {
+      setError(err);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function removeMessage(messageId: string) {
     setBusy(true);
     setError(undefined);
     try {
       await result(
-        db().from("direct_messages").insert({
-          conversation_id: conversation.id,
-          sender_id: me.id,
-          content: text,
-        }),
+        db().rpc("delete_own_direct_message", { p_message: messageId }),
       );
-      form.reset();
       messages.reload();
       onActivity();
     } catch (err) {
@@ -266,38 +384,132 @@ function MessageThread({
           </span>
         )}
       </header>
+
       <div className="direct-messages">
         {messages.loading ? (
           <Loading />
         ) : messages.data?.length ? (
-          messages.data.map((m) => (
-            <div
-              key={m.id}
-              className={"dm-bubble " + (m.sender_id === me.id ? "mine" : "")}
-            >
-              <p>{m.content}</p>
-              <small>{timeAgo(m.created_at)}</small>
-            </div>
-          ))
+          messages.data.map((m) => {
+            const mine = m.sender_id === me.id;
+            return (
+              <div
+                key={m.id}
+                className={"dm-bubble " + (mine ? "mine" : "")}
+              >
+                {m.image_url && (
+                  <img
+                    className="dm-photo zoomable-img"
+                    src={m.image_url}
+                    alt={m.content || "Fotografía compartida por Direct"}
+                    loading="lazy"
+                    onClick={() =>
+                      setZoom({
+                        src: m.image_url!,
+                        alt: m.content || "Fotografía compartida por Direct",
+                      })
+                    }
+                  />
+                )}
+                {m.content && <p>{m.content}</p>}
+                <div className="dm-meta">
+                  <small>{timeAgo(m.created_at)}</small>
+                  {mine && (
+                    <button
+                      type="button"
+                      className="dm-delete-btn"
+                      aria-label="Eliminar mensaje"
+                      title="Eliminar mensaje"
+                      disabled={busy}
+                      onClick={() => void removeMessage(m.id)}
+                    >
+                      <Trash2 size={12} />
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })
         ) : (
           <Empty>Rompe el hielo con un mensaje IC.</Empty>
         )}
+        {otherTyping && (
+          <div className="typing-indicator" role="status">
+            @{other?.username || "personaje"} está escribiendo…
+          </div>
+        )}
         <div ref={endRef} />
       </div>
+
       <ErrorBox error={error || messages.error} />
+
+      {photoPreview && (
+        <div className="dm-photo-preview">
+          <img src={photoPreview} alt="Vista previa de imagen adjunta" />
+          <span>Imagen lista para enviar</span>
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="Quitar imagen adjunta"
+            onClick={() => setPhoto(undefined)}
+          >
+            <X size={16} />
+          </button>
+        </div>
+      )}
+
       <form className="direct-form" onSubmit={send}>
+        <label
+          className="icon-button dm-attach-btn"
+          aria-label="Adjuntar fotografía"
+          title="Adjuntar fotografía"
+        >
+          <ImagePlus size={20} />
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            hidden
+            disabled={busy}
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = "";
+              if (!f) return;
+              const issue = validateImage(f);
+              if (issue) {
+                setError(issue);
+                return;
+              }
+              setError(undefined);
+              setPhoto(f);
+            }}
+          />
+        </label>
         <input
           name="content"
+          value={draft}
+          onChange={(e) => {
+            setDraft(e.target.value);
+            if (e.target.value.trim()) notifyTyping();
+          }}
           placeholder="Escribe un mensaje desde tu personaje…"
           aria-label="Mensaje privado"
           maxLength={1000}
-          required
           disabled={busy}
         />
-        <button disabled={busy} aria-label="Enviar mensaje">
-          <Send size={16} /> Enviar
+        <button
+          disabled={busy || (!draft.trim() && !photo)}
+          aria-label="Enviar mensaje"
+        >
+          <Send size={16} /> {busy ? "Enviando…" : "Enviar"}
         </button>
       </form>
+
+      {zoom && (
+        <ImageLightbox
+          src={zoom.src}
+          alt={zoom.alt}
+          onClose={() => setZoom(null)}
+        />
+      )}
     </>
   );
 }
