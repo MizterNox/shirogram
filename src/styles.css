@@ -283,31 +283,40 @@ form > button {
   position: fixed;
   top: 0;
   bottom: 0;
+  height: 100dvh;
   width: 252px;
-  padding: 36px 22px 28px;
+  padding: 26px 20px 20px;
   border-right: 1px solid var(--border);
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(248, 250, 252, 0.92) 100%);
   backdrop-filter: blur(12px);
   display: flex;
   flex-direction: column;
+  overflow: hidden;
   z-index: 10;
 }
 
 .sidebar nav {
-  display: grid;
-  gap: 6px;
-  margin-top: 40px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 22px;
+  padding-right: 4px;
+  scrollbar-width: thin;
 }
 
 .sidebar nav a {
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 12px 15px;
-  font-size: 0.94rem;
+  padding: 10px 14px;
+  font-size: 0.92rem;
   font-weight: 500;
   color: var(--text-muted);
   border-radius: 12px;
+  flex-shrink: 0;
   transition:
     background 0.16s ease,
     color 0.16s ease,
@@ -334,7 +343,16 @@ form > button {
 }
 
 .sidebar-bottom {
-  margin-top: auto;
+  flex-shrink: 0;
+  margin-top: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-soft);
+}
+
+@media (max-height: 860px) {
+  .campus-note {
+    display: none;
+  }
 }
 
 .campus-note {
@@ -431,19 +449,24 @@ form > button {
 }
 
 .signout {
-  color: var(--text-muted);
-  background: transparent;
-  box-shadow: none;
-  font-size: 0.78rem;
-  font-weight: 500;
+  width: 100%;
+  justify-content: flex-start;
+  color: #475569;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  font-size: 0.82rem;
+  font-weight: 600;
   margin-top: 12px;
-  padding: 7px 4px;
+  padding: 9px 12px;
+  border-radius: 10px;
 }
 
 .signout:hover {
-  background: transparent;
-  box-shadow: none;
-  color: var(--blue-deep);
+  background: linear-gradient(135deg, #fff1f2 0%, #ffe4e6 100%);
+  border-color: #fecdd3;
+  box-shadow: 0 3px 10px -4px rgba(190, 18, 60, 0.2);
+  color: #be123c;
 }
 
 .main-column {
@@ -1790,15 +1813,25 @@ form > button {
     font-size: 1.48rem;
     margin-right: auto;
   }
-  .mobile-header > a[aria-label="Buscar"] {
+  .mobile-header > a:not(.brand) {
     color: var(--text-muted);
     padding: 6px;
     border-radius: 999px;
     display: inline-flex;
   }
-  .mobile-header > a[aria-label="Buscar"]:hover {
+  .mobile-header > a:not(.brand):hover {
     background: var(--surface-soft);
     color: var(--blue-deep);
+  }
+  .mobile-header .mobile-signout {
+    color: #be123c;
+    background: #fff1f2;
+    border: 1px solid #fecdd3;
+    padding: 6px;
+  }
+  .mobile-header .mobile-signout:hover {
+    background: #ffe4e6;
+    color: #9f1239;
   }
   .mobile-nav {
     display: flex;

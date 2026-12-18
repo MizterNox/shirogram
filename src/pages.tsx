@@ -17,6 +17,7 @@ import {
   Gavel,
   Award,
   Newspaper,
+  LogOut,
 } from "lucide-react";
 import { db, result, uploadImage } from "./lib/supabase";
 import {
@@ -521,9 +522,13 @@ export function Publish({ me }: { me: Profile }) {
 export function ProfilePage({
   me,
   refresh,
+  onSignOut,
+  signingOut = false,
 }: {
   me: Profile;
   refresh: () => Promise<void>;
+  onSignOut?: () => Promise<void>;
+  signingOut?: boolean;
 }) {
   const { username } = useParams();
   const [edit, setEdit] = useState(false);
@@ -708,6 +713,17 @@ export function ProfilePage({
               <Link className="button secondary" to="/rules">
                 Consultar normas
               </Link>
+              {onSignOut && (
+                <button
+                  type="button"
+                  className="danger"
+                  disabled={signingOut}
+                  onClick={() => void onSignOut()}
+                >
+                  <LogOut size={16} />{" "}
+                  {signingOut ? "Saliendo…" : "Cerrar sesión"}
+                </button>
+              )}
             </div>
           ) : (
             <div className="action-row">

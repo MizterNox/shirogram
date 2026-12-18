@@ -45,11 +45,36 @@ import NewsPage from "./components/NewsPage";
 import YearbookPage from "./components/YearbookPage";
 export default function App() {
   const location = useLocation();
+  const navigate = useNavigate();
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [sanctions, setSanctions] = useState<Sanction[]>([]);
   const [loading, setLoading] = useState(configured);
+  const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState<unknown>();
+  async function handleSignOut() {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      const { error: signOutError } = await db().auth.signOut();
+      if (signOutError) {
+        await db().auth.signOut({ scope: "local" });
+      }
+    } catch {
+      try {
+        await db().auth.signOut({ scope: "local" });
+      } catch {
+        // Limpia el estado local para no dejar al usuario atrapado
+      }
+    } finally {
+      setSession(null);
+      setProfile(null);
+      setSanctions([]);
+      setError(undefined);
+      setSigningOut(false);
+      void navigate("/", { replace: true });
+    }
+  }
   async function refresh() {
     try {
       const id = await result(db().rpc("my_profile_id"));
@@ -129,12 +154,24 @@ export default function App() {
         >
           Reintentar
         </button>
-        <button className="secondary" onClick={() => db().auth.signOut()}>
-          Cerrar sesión
+        <button
+          className="secondary"
+          disabled={signingOut}
+          onClick={() => void handleSignOut()}
+        >
+          <LogOut size={16} /> {signingOut ? "Saliendo…" : "Cerrar sesión"}
         </button>
       </main>
     );
-  if (!isReady(profile)) return <Onboarding profile={profile} done={refresh} />;
+  if (!isReady(profile))
+    return (
+      <Onboarding
+        profile={profile}
+        done={refresh}
+        onSignOut={handleSignOut}
+        signingOut={signingOut}
+      />
+    );
   if (!profile) return <Loading />;
   const activeSuspend = sanctions.find((s) => s.kind === "suspend");
   if (activeSuspend)
@@ -150,8 +187,12 @@ export default function App() {
             ? "Vence: " + new Date(activeSuspend.expires_at).toLocaleString("es")
             : "Duración: indefinida hasta revisión del staff."}
         </p>
-        <button className="secondary" onClick={() => db().auth.signOut()}>
-          Cerrar sesión
+        <button
+          className="secondary"
+          disabled={signingOut}
+          onClick={() => void handleSignOut()}
+        >
+          <LogOut size={16} /> {signingOut ? "Saliendo…" : "Cerrar sesión"}
         </button>
       </main>
     );
@@ -211,8 +252,13 @@ export default function App() {
               <small>@{profile.username}</small>
             </span>
           </Link>
-          <button className="signout" onClick={() => db().auth.signOut()}>
-            <LogOut size={17} /> Cerrar sesión
+          <button
+            type="button"
+            className="signout"
+            disabled={signingOut}
+            onClick={() => void handleSignOut()}
+          >
+            <LogOut size={17} /> {signingOut ? "Saliendo…" : "Cerrar sesión"}
           </button>
         </div>
       </aside>
@@ -245,9 +291,12 @@ export default function App() {
             <Search />
           </Link>
           <button
-            className="icon-button"
+            type="button"
+            className="icon-button mobile-signout"
             aria-label="Cerrar sesión"
-            onClick={() => db().auth.signOut()}
+            title="Cerrar sesión"
+            disabled={signingOut}
+            onClick={() => void handleSignOut()}
           >
             <LogOut size={20} />
           </button>
@@ -266,7 +315,14 @@ export default function App() {
           <Route path="/activity" element={<Activity me={profile} />} />
           <Route
             path="/u/:username"
-            element={<ProfilePage me={profile} refresh={refresh} />}
+            element={
+              <ProfilePage
+                me={profile}
+                refresh={refresh}
+                onSignOut={handleSignOut}
+                signingOut={signingOut}
+              />
+            }
           />
           <Route
             path="/staff"
@@ -413,9 +469,13 @@ function Welcome({ setup = false }: { setup?: boolean }) {
 function Onboarding({
   done,
   profile,
+  onSignOut,
+  signingOut,
 }: {
   done: () => Promise<void>;
   profile: Profile | null;
+  onSignOut: () => Promise<void>;
+  signingOut: boolean;
 }) {
   const [accept, setAccept] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -513,8 +573,13 @@ function Onboarding({
           {busy ? "Guardando…" : "Entrar a la academia"}
         </button>
       </form>
-      <button className="signout" onClick={() => db().auth.signOut()}>
-        Cerrar sesión
+      <button
+        type="button"
+        className="signout"
+        disabled={signingOut}
+        onClick={() => void onSignOut()}
+      >
+        <LogOut size={16} /> {signingOut ? "Saliendo…" : "Cerrar sesión"}
       </button>
     </main>
   );
